@@ -34,6 +34,7 @@ assert.equal(hints.length,30,"Each question must have a specific explanation");
 assert(hints.every(x=>x.length>=20),"Empty/weak hint");
 assert(coach.includes("11000")&&coach.includes("24000"),"Patient non-blocking prompts missing");
 assert(coach.includes("stage!==0"),"Idle reminders must not loop");
+assert(coach.includes('+question+" Take your time.'),"Second idle reminder must actually repeat the question once");
 assert(coach.includes('document.visibilityState==="hidden"'),"Hidden tab must not keep nudging");
 assert(coach.includes('document.querySelector(".quiz-card")'),"Teacher UI mount missing");
 assert(coach.includes('wrap.appendChild(play)'),"Separate listen option missing");
