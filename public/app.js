@@ -43,7 +43,19 @@ const ids=()=>Object.keys(allLessons);const categoryName={letters:'🔤 Học ch
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{toast('Không lưu được dữ liệu. Ba mẹ kiểm tra dung lượng trình duyệt.')}}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3900)}
 function stopVoice(){voiceSeq++;if('speechSynthesis'in window)try{speechSynthesis.cancel()}catch{};audio.pause();audio.removeAttribute('src');audio.load();playingId='';isSpeaking=false;updateSound('');}
-let voiceList=[],viVoice=null;function refreshVoices(){if(!('speechSynthesis'in window))return;voiceList=speechSynthesis.getVoices()||[];viVoice=voiceList.find(v=>/vi[-_]VN/i.test(v.lang)||/^vi$/i.test(v.lang))||null;}refreshVoices();if('speechSynthesis' in window)speechSynthesis.addEventListener?.('voiceschanged',refreshVoices);
+// Same Vietnamese voice selection is used by both the main lessons and Kidclub.
+const VI_VOICE_STORE='be-vui-hoc-kidclub-vi-voice-v1';
+let voiceList=[],viVoice=null;
+function refreshVoices(){
+ if(!('speechSynthesis'in window))return;
+ voiceList=speechSynthesis.getVoices()||[];
+ const choices=voiceList.filter(v=>/^vi([-_]|$)/i.test(v.lang));
+ let preferred='';
+ try{preferred=localStorage.getItem(VI_VOICE_STORE)||'';}catch(e){}
+ viVoice=choices.find(v=>v.voiceURI===preferred)||choices[0]||null;
+}
+refreshVoices();
+if('speechSynthesis' in window)speechSynthesis.addEventListener?.('voiceschanged',refreshVoices);
 function updateSound(msg,err=false){let el=$('#audioStatus');if(el){el.textContent=msg;el.classList.toggle('sound-error',err);}const pic=$('.portrait');if(pic)pic.classList.toggle('speaking',isSpeaking)}
 function playBundled(mp3){
  if(!mp3||!SOUND.has(mp3))return false;
