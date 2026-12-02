@@ -11,6 +11,9 @@ on:
       - 'public/app.js'
       - 'public/index.html'
       - 'public/sw.js'
+      - 'src/worker.js'
+      - 'wrangler.jsonc'
+      - 'scripts/check-tts-model-route.cjs'
       - 'scripts/check-vietnamese-voices.cjs'
       - 'scripts/check-kidclub-vietnamese.cjs'
       - '.github/workflows/test-tiny-voca.yml'
@@ -40,3 +43,4 @@ jobs:
           node scripts/check-vietnamese-voices.cjs
           node scripts/check-kidclub-vietnamese.cjs
           node scripts/check-worker-config.cjs
+          node scripts/check-tts-model-route.cjs
