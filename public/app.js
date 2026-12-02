@@ -9,13 +9,12 @@ const initKid=i=>({name:`Bé ${i+1}`,finished:{},stars:0,attempts:0,correct:0,ac
 const initial=()=>({active:0,kids:[initKid(0),initKid(1)],voiceMode:'auto',speed:0.92});
 function readState(){let raw;try{raw=localStorage.getItem(KEY);if(!raw){for(const k of oldKeys){raw=localStorage.getItem(k);if(raw)break;}}let data=JSON.parse(raw||'null');if(!data||!Array.isArray(data.kids)||data.kids.length!==2)return initial();let base=initial();base.active=data.active===1?1:0;base.speed=Math.max(.80,Math.min(1.10,Number(data.speed)||.92));base.kids=data.kids.map((k,i)=>({name:String(k.name||`Bé ${i+1}`).slice(0,28),finished:k.finished&&typeof k.finished==='object'?k.finished:{},stars:Math.max(0,Number(k.stars)||0),attempts:Number(k.attempts)||0,correct:Number(k.correct)||0,activity:Array.isArray(k.activity)?k.activity.slice(-250):[]}));return base;}catch{return initial();}}
 let state=readState(),page='home',section='letters',currentId='',pos=0,solved=false,mistakes=0,traceDist=0,playingId='',isSpeaking=false,audioFailure=false,toastTimer,voiceSeq=0;
-const kid=()=>state.kids[state.active];const audio=$('#teacherAudio');
+const kid=()=>state.kids[state.active];
 const ALPHABET=[
  ['a','áo','👕'],['ă','ăn','🍚'],['â','ấm','🫖'],['b','bóng','⚽'],['c','cá','🐟'],['d','dê','🐐'],['đ','đèn','💡'],['e','em bé','👶'],['ê','ếch','🐸'],['g','gà','🐓'],['h','hoa','🌷'],['i','in','🖨️'],['k','kem','🍦'],['l','lá','🍃'],['m','mèo','🐱'],['n','nơ','🎀'],['o','ong','🐝'],['ô','ô tô','🚗'],['ơ','ớt','🌶️'],['p','pin','🔋'],['q','quả','🍎'],['r','rổ','🧺'],['s','sao','⭐'],['t','táo','🍎'],['u','ủng','🥾'],['ư','ướt','💦'],['v','voi','🐘'],['x','xe','🚙'],['y','y tá','👩‍⚕️']
 ];
 const SHAPES=[['tròn','🔴','Hình tròn'],['vuông','🟦','Hình vuông'],['tam giác','🔺','Hình tam giác'],['chữ nhật','▰','Hình chữ nhật']];
 const COLORS=[['đỏ','🔴'],['vàng','🟡'],['xanh lá','🟢'],['xanh dương','🔵']];
-const SOUND=new Set('welcome vi0 vi1 vi2 vi3 vi4 vi5 vi6 viDone a cam right retry traceDone math0 math1 math2 math3 math4 math5 mathDone bye'.split(' '));
 const allLessons={};
 function addLetter(char,word,emoji,i){const id=`l_${i}`;const other=[ALPHABET[(i+1)%29][0],ALPHABET[(i+5)%29][0],ALPHABET[(i+11)%29][0]].filter(x=>x!==char);const opts=[char,other[0],other[1]];let opts2=[other[2],char,other[1]];const sample=i===0;
  allLessons[id]={id,category:'letters',label:`Chữ ${char}`,symbol:char,desc:`${emoji} ${word}`,emoji,letter:char,word,steps:[
@@ -42,48 +41,37 @@ for(let n=1;n<=4;n++){let ans=n+1;allLessons[`a_${n}`]={id:`a_${n}`,category:'nu
 const ids=()=>Object.keys(allLessons);const categoryName={letters:'🔤 Học chữ cái',numbers:'🔢 Bé học Toán',shapes:'🧩 Hình dạng',colors:'🎨 Màu sắc'};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{toast('Không lưu được dữ liệu. Ba mẹ kiểm tra dung lượng trình duyệt.')}}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3900)}
-function stopVoice(){voiceSeq++;if('speechSynthesis'in window)try{speechSynthesis.cancel()}catch{};audio.pause();audio.removeAttribute('src');audio.load();playingId='';isSpeaking=false;updateSound('');}
-// Same Vietnamese voice selection is used by both the main lessons and Kidclub.
-const VI_VOICE_STORE='be-vui-hoc-kidclub-vi-voice-v1';
-let voiceList=[],viVoice=null;
-function refreshVoices(){
- if(!('speechSynthesis'in window))return;
- voiceList=speechSynthesis.getVoices()||[];
- const choices=voiceList.filter(v=>/^vi([-_]|$)/i.test(v.lang));
- let preferred='';
- try{preferred=localStorage.getItem(VI_VOICE_STORE)||'';}catch(e){}
- viVoice=choices.find(v=>v.voiceURI===preferred)||choices[0]||null;
+function stopVoice(){
+ voiceSeq++;
+ window.BVHViTTS?.stop();
+ isSpeaking=false;
+ updateSound("");
 }
-refreshVoices();
-if('speechSynthesis' in window)speechSynthesis.addEventListener?.('voiceschanged',refreshVoices);
-function updateSound(msg,err=false){let el=$('#audioStatus');if(el){el.textContent=msg;el.classList.toggle('sound-error',err);}const pic=$('.portrait');if(pic)pic.classList.toggle('speaking',isSpeaking)}
-function playBundled(mp3){
- if(!mp3||!SOUND.has(mp3))return false;
- const u=`./audio/${encodeURIComponent(mp3)}.mp3?v=25`;
- playingId=mp3;audio.src=u;audio.volume=1;audio.playbackRate=state.speed;
- updateSound('🔊 Đang mở lời giảng đã lưu…');
- try{let result=audio.play();if(result&&result.catch)result.catch(audioFail)}catch(e){audioFail(e)}
- return true;
+function updateSound(msg,err=false){
+ const el=$('#audioStatus');
+ if(el){el.textContent=msg;el.classList.toggle('sound-error',err);}
+ const pic=$('.portrait');if(pic)pic.classList.toggle('speaking',isSpeaking);
 }
-function speak(content,mp3){
- stopVoice();audioFailure=false;refreshVoices();
- // Prefer a Vietnamese OS/Chrome voice when the browser actually exposes one.
- // Otherwise use the slower, volume-normalized packaged MP3; never mislabel it as a verified voice teacher.
- if(viVoice){
-  const seq=voiceSeq;
-  try{let u=new SpeechSynthesisUtterance(content);u.lang='vi-VN';u.voice=viVoice;
-   u.rate=Math.max(.7,Math.min(.95,state.speed));u.pitch=1;u.volume=1;
-   u.onstart=()=>{if(seq!==voiceSeq)return;isSpeaking=true;updateSound('🔊 Cô đang đọc…')};
-   u.onend=()=>{if(seq!==voiceSeq)return;isSpeaking=false;updateSound('🔁 Con có thể nghe lại nhé.')};
-   u.onerror=()=>{if(seq!==voiceSeq)return;isSpeaking=false;if(!playBundled(mp3))updateSound('⚠️ Giọng Việt của thiết bị không hoạt động. Bài này chưa có bản MP3.',true)};
-   speechSynthesis.speak(u);updateSound('⏳ Đang mở giọng tiếng Việt…');return;
-  }catch(e){if(playBundled(mp3))return;audioFail(e);return;}
- }
- if(playBundled(mp3))return;
- updateSound('⚠️ Bài này chưa có giọng đọc trên thiết bị. Bé có thể học bằng hình và thao tác; giọng cô đang được bổ sung.',true);
+// One Vietnamese voice engine shared by the main lessons and Kidclub.
+// Audio is synthesized locally (PCM/Web Audio), not MP3 or Windows speechSynthesis.
+function speak(content){
+ stopVoice();
+ const token=voiceSeq,tts=window.BVHViTTS;
+ if(!tts){updateSound('⚠️ Không tải được bộ đọc TinyVoca-Vi.',true);return}
+ const ok=tts.speak(String(content||""),{
+  onState:info=>{
+   if(token!==voiceSeq)return;
+   isSpeaking=info.state==="speaking";
+   updateSound(info.message||"",info.state==="error");
+  },
+  onEnd:success=>{
+   if(token!==voiceSeq)return;
+   isSpeaking=false;
+   if(success)updateSound('🔁 Cô đọc xong rồi. Con có thể nghe lại.');
+  }
+ });
+ if(!ok)updateSound('⚠️ Không khởi tạo được bộ đọc tiếng Việt trên thiết bị.',true);
 }
-function audioFail(err){audioFailure=true;isSpeaking=false;updateSound('⚠️ Không phát được lời giảng. Hãy thử nút nghe lại hoặc mở bằng Chrome.',true);}
-audio.addEventListener('playing',()=>{isSpeaking=true;updateSound('🔊 Cô đang đọc...')});audio.addEventListener('ended',()=>{isSpeaking=false;updateSound('🔁 Con có thể nghe lại nhé.')});audio.addEventListener('error',()=>{if(playingId)audioFail(new Error('mp3'))});
 function studentHeading(){return `<header class="header"><div class="logo"><span class="logo-emoji">🌈</span><span>Bé Vui Học<small>Góc lớp học của con · V2.5</small></span></div><button class="parent-link" data-act="parent">⚙️ Ba mẹ</button></header>`;}
 function home(){const k=kid(),count=Object.keys(k.finished).length;const next=ids().find(id=>!k.finished[id])||'l_0';return `<main class="home"><div class="page">${studentHeading()}<section class="classroom"><img src="./scene.svg" alt="Cô giáo trong lớp học có bảng và cửa sổ"><div class="hello">Chào <b>${esc(k.name)}</b>! 🌞<small>Cô chờ con vào lớp!</small></div></section><nav class="kids">${state.kids.map((x,i)=>`<button class="kid-tab ${i===state.active?'selected':''}" data-act="kid" data-id="${i}" aria-pressed="${i===state.active}">${i?'🐰':'🐣'} ${esc(x.name)}</button>`).join('')}</nav><button class="btn-enter" data-act="start" data-id="${next}"><span>👩‍🏫</span><span><strong>VÀO LỚP CÙNG CÔ</strong><small>${count?'Học bài tiếp theo nhé!':'Bắt đầu bài đầu tiên nhé!'}</small></span><span>➜</span></button><div class="home-stats"><span>⭐ ${k.stars} sao của con</span><span>📚 ${count} bài đã học</span></div><h2 class="lesson-header">🌷 Hôm nay con thích học gì?</h2><div class="home-grid"><button data-act="category" data-id="letters" class="lesson-tile lavender"><span>🔤</span><strong>Chữ cái</strong><small>29 chữ</small></button><button data-act="category" data-id="numbers" class="lesson-tile green"><span>🔢</span><strong>Toán vui</strong><small>Đếm và cộng</small></button><button data-act="category" data-id="shapes" class="lesson-tile peach"><span>🧩</span><strong>Hình dạng</strong><small>Quan sát</small></button><button data-act="category" data-id="colors" class="lesson-tile sky"><span>🎨</span><strong>Màu sắc</strong><small>Khám phá</small></button></div><a class="english-entry" href="./kidclub-vietnamese.html"><span class="english-entry-icon">🇻🇳 🔔</span><span><strong>RUNG CHUÔNG VÀNG · TIẾNG VIỆT</strong><small>20 câu · 2 phần thi · Khoa học, toán & kỹ năng sống</small></span><span>➜</span></a><a class="english-entry" href="./kidclub-golden-bell.html"><span class="english-entry-icon">🏆 🔔</span><span><strong>RUNG CHUÔNG VÀNG · KIDCLUB</strong><small>30 câu tiếng Anh · 3 vòng thi · Lớp Lá 5–6 tuổi</small></span><span>➜</span></a><a class="english-entry" href="./english.html"><span class="english-entry-icon">🐰 🐦</span><span><strong>🎮 CHƠI TIẾNG ANH</strong><small>3 thế giới · 9 trò chơi nghe – nói</small></span><span>➜</span></a><button class="audio-test-home" data-act="sound">🔊 Nghe thử cô chào</button><div id="audioStatus" class="sound-status" role="status" aria-live="polite"></div><p class="short-note">Mỗi ngày 10–15 phút · Học vui, không so sánh thành tích 🌈</p></div></main>`;}
 function categoryView(){const items=Object.values(allLessons).filter(x=>x.category===section);return `<main class="home"><div class="page"><div class="list-head"><button class="home-back" data-act="home" aria-label="Về trang chủ">🏠</button><div><h1>${categoryName[section]}</h1><p>Chạm vào hình con muốn học cùng cô</p></div></div><div class="module-grid">${items.map(x=>`<button class="module" data-act="start" data-id="${x.id}"><span class="module-emoji">${esc(x.symbol||x.emoji)}</span><strong>${esc(x.label)}</strong><small>${esc(x.desc)}</small>${kid().finished[x.id]?'<span class="completed-mark">✓ Đã học</span>':''}</button>`).join('')}</div><p class="catalog-help">Các bài mở rộng đang dùng giọng Tiếng Việt của thiết bị nếu có. Hai bài mẫu ban đầu có tiếng MP3 đi kèm.</p></div></main>`;}
@@ -100,7 +88,7 @@ function taskView(L,s){if(s.type==='show')return `<div class="activity-intro">�
  if(s.type==='choose')return `<div class="choices" role="group" aria-label="Các đáp án">${s.options.map((o,i)=>`<button data-act="answer" data-id="${i}" class="answer" ${solved?'disabled':''}>${esc(o)}</button>`).join('')}</div><div class="feedback" id="feedback" aria-live="polite"></div>`;
  if(s.type==='trace')return `<div class="trace-info"><span>✍️ Dùng ngón tay tô theo nét</span><button data-act="clear">↺ Xóa nét</button></div><div class="feedback" id="feedback">Con tô chậm thôi nhé!</div>`;return '';}
 function learning(){const L=allLessons[currentId],s=L.steps[pos],done=s.type==='done';return `<main class="lesson"><div class="lesson-shell"><header class="lesson-top"><button data-act="home" class="home-back" aria-label="Về lớp">🏠</button><div class="progress" aria-label="Bước ${pos+1}/${L.steps.length}">${L.steps.map((_,i)=>`<i class="${i<pos?'completed':i===pos?'current':''}"></i>`).join('')}</div><span class="lesson-count">${pos+1}/${L.steps.length}</span></header><section class="learning-stage"><div class="talk-row"><img class="portrait" src="./teacher.svg" alt="Cô giáo"><div class="talk">${esc(s.say)}</div></div><div class="board"><div class="board-label">${esc(s.title)}</div>${boardView(L,s)}</div>${done?`<div class="end-block"><div class="giant-star">⭐⭐⭐</div><h1>Con giỏi lắm!</h1><p>Cô khen con đã cố gắng học bài này 💛</p><button class="btn-next" data-act="home">🏡 Về lớp học</button><button class="btn-outline" data-act="repeat">↺ Học lại bài</button></div>`:`<div class="task-area">${taskView(L,s)}</div><div class="controls"><button class="btn-listen" data-act="replay">🔊 Nghe cô</button><button class="btn-next" data-act="next" ${!solved?'disabled':''}>${pos===L.steps.length-2?'Nhận sao ⭐':'Tiếp tục ➜'}</button></div>`}<div class="sound-status" id="audioStatus" aria-live="polite" role="status"></div></section></div></main>`;}
-function parent(){return `<main class="parent"><div class="parent-page"><button class="btn-outline" data-act="home">← Về lớp học</button><h1>👨‍👩‍👧‍👦 Góc dành cho ba mẹ</h1><p>Quản lý tiến độ của hai bé. Bé không cần sử dụng mục này.</p><section class="parent-panel"><h2>Hai hồ sơ riêng</h2>${state.kids.map((k,i)=>`<div class="parent-kid"><label for="nm${i}">${i?'🐰':'🐣'} Bé ${i+1}</label><input id="nm${i}" type="text" maxlength="28" value="${esc(k.name)}"><button data-act="rename" data-id="${i}">Lưu tên</button><p>⭐ ${k.stars} sao · ${Object.keys(k.finished).length} bài hoàn thành · ${k.correct}/${k.attempts} câu chọn đúng lần đầu hoặc thử lại</p></div>`).join('')}</section><section class="parent-panel"><h2>🔊 Âm thanh cô giáo</h2><p>Bản V2.5 sử dụng các MP3 có sẵn cho bài chữ a và hoạt động đếm mẫu, đã điều chỉnh tốc độ và âm lượng. Những bài mở rộng dùng giọng tiếng Việt của thiết bị khi có. Không cần ba mẹ thu âm hoặc nhập khóa API.</p><button class="btn-next" data-act="sound">🔊 Nghe thử lời chào</button><div id="audioStatus" class="sound-status" role="status" aria-live="polite"></div><label class="speed-label" for="speed">Tốc độ đọc MP3: <b id="speedValue">${Math.round(state.speed*100)}%</b></label><input type="range" id="speed" min="0.8" max="1.1" value="${state.speed}" step="0.05"><p class="help-note"><b>Giới hạn cần biết:</b> MP3 là giọng tổng hợp cũ được xử lý chậm hơn, chưa qua giáo viên kiểm duyệt phát âm. Các bài mới chưa có bản ghi âm chuẩn riêng. Không sử dụng bài này để đánh giá phát âm của trẻ.</p></section><section class="parent-panel"><h2>📚 Tiến độ học</h2><p>Ứng dụng ghi nhận bài đã học, không xếp hạng hoặc so sánh hai bé.</p>${state.kids.map((k,i)=>`<div class="parent-kid"><strong>${esc(k.name)}</strong><p>${Object.keys(k.finished).length}/${ids().length} bài khám phá · Hoàn thành gần nhất: ${Object.entries(k.finished).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,3).map(([id])=>esc(allLessons[id]?.label||id)).join(', ')||'Chưa có'}</p></div>`).join('')}</section><section class="parent-panel"><h2>💾 Sao lưu / khôi phục</h2><p>Dữ liệu lưu trong thiết bị này. Chưa đồng bộ đám mây. Ba mẹ có thể xuất file JSON để chuyển máy.</p><div class="parent-buttons"><button class="btn-outline" data-act="backup">⬇️ Sao lưu</button><label class="upload">⬆️ Khôi phục <input id="restore" type="file" accept=".json,application/json" hidden></label></div></section><section class="parent-panel"><h2>📱 Dùng trên điện thoại</h2><p>Android: mở bằng Chrome → ⋮ → Cài ứng dụng. iPhone/iPad: Safari → Chia sẻ → Thêm vào màn hình chính. Windows: Chrome/Edge.</p></section><p class="version">BÉ VUI HỌC V2.5 · Trải nghiệm học tại nhà · Chưa có AI hội thoại hoặc đồng bộ dữ liệu</p></div></main>`;}
+function parent(){return `<main class="parent"><div class="parent-page"><button class="btn-outline" data-act="home">← Về lớp học</button><h1>👨‍👩‍👧‍👦 Góc dành cho ba mẹ</h1><p>Quản lý tiến độ của hai bé. Bé không cần sử dụng mục này.</p><section class="parent-panel"><h2>Hai hồ sơ riêng</h2>${state.kids.map((k,i)=>`<div class="parent-kid"><label for="nm${i}">${i?'🐰':'🐣'} Bé ${i+1}</label><input id="nm${i}" type="text" maxlength="28" value="${esc(k.name)}"><button data-act="rename" data-id="${i}">Lưu tên</button><p>⭐ ${k.stars} sao · ${Object.keys(k.finished).length} bài hoàn thành · ${k.correct}/${k.attempts} câu chọn đúng lần đầu hoặc thử lại</p></div>`).join('')}</section><section class="parent-panel"><h2>🎙 Giọng nữ TinyVoca-Vi</h2><p>Tiếng Việt được tạo trực tiếp trên thiết bị bằng mô hình AI (WebAssembly/ONNX), không phụ thuộc Windows X-Lite, không cần MP3 hay API giọng nói. Lần đầu cần tải model khoảng 14 MB; các lần sau có thể dùng cache.</p><button class="btn-next" data-act="sound">🔊 Nghe thử giọng cô giáo</button><div id="audioStatus" class="sound-status" role="status" aria-live="polite"></div><label class="speed-label" for="tinyVoice">Chọn giọng cô giáo</label><select id="tinyVoice" class="voice-select">${(window.BVHViTTS?.settings().voices||[]).map(v=>`<option value="${v.id}" ${v.id===window.BVHViTTS?.settings().voiceId?'selected':''}>${esc(v.name)}</option>`).join('')}</select><label class="speed-label" for="tinySpeed">Tốc độ đọc</label><select id="tinySpeed" class="voice-select">${(window.BVHViTTS?.settings().rates||[]).map(v=>`<option value="${v.value}" ${v.value===window.BVHViTTS?.settings().speed?'selected':''}>${esc(v.label)}</option>`).join('')}</select><p class="help-note">Lưu ý: lần đầu tải mô hình cần có Internet. Chất lượng giọng AI cần được phụ huynh nghe thử trước khi dùng để luyện phát âm cho bé.</p></section><section class="parent-panel"><h2>📚 Tiến độ học</h2><p>Ứng dụng ghi nhận bài đã học, không xếp hạng hoặc so sánh hai bé.</p>${state.kids.map((k,i)=>`<div class="parent-kid"><strong>${esc(k.name)}</strong><p>${Object.keys(k.finished).length}/${ids().length} bài khám phá · Hoàn thành gần nhất: ${Object.entries(k.finished).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,3).map(([id])=>esc(allLessons[id]?.label||id)).join(', ')||'Chưa có'}</p></div>`).join('')}</section><section class="parent-panel"><h2>💾 Sao lưu / khôi phục</h2><p>Dữ liệu lưu trong thiết bị này. Chưa đồng bộ đám mây. Ba mẹ có thể xuất file JSON để chuyển máy.</p><div class="parent-buttons"><button class="btn-outline" data-act="backup">⬇️ Sao lưu</button><label class="upload">⬆️ Khôi phục <input id="restore" type="file" accept=".json,application/json" hidden></label></div></section><section class="parent-panel"><h2>📱 Dùng trên điện thoại</h2><p>Android: mở bằng Chrome → ⋮ → Cài ứng dụng. iPhone/iPad: Safari → Chia sẻ → Thêm vào màn hình chính. Windows: Chrome/Edge.</p></section><p class="version">BÉ VUI HỌC V2.5 · Trải nghiệm học tại nhà · Chưa có AI hội thoại hoặc đồng bộ dữ liệu</p></div></main>`;}
 function render(){const el=$('#app');el.innerHTML=page==='home'?home():page==='category'?categoryView():page==='lesson'?learning():parent();if(page==='lesson'&&allLessons[currentId].steps[pos].type==='trace')initTrace();}
 function chooseKid(i){stopVoice();state.active=i===1?1:0;save();render();}
 function start(id){if(!allLessons[id])return;stopVoice();currentId=id;page='lesson';pos=0;solved=true;mistakes=0;traceDist=0;render();scrollTo(0,0);const s=allLessons[currentId].steps[0];speak(s.say,s.mp3);}
@@ -111,8 +99,12 @@ function homeNow(){stopVoice();page='home';render();scrollTo(0,0);}
 function backup(){const json=JSON.stringify({format:'be-vui-hoc-progress',version:25,created:new Date().toISOString(),data:state},null,2);const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='Be_Vui_Hoc_tien_do.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);}
 async function restore(file){if(!file||file.size>200000)return toast('File không hợp lệ.');try{const x=JSON.parse(await file.text());if(x.format!=='be-vui-hoc-progress'||!Array.isArray(x.data?.kids)||x.data.kids.length!==2)throw Error('format');if(!confirm('Thay thế tiến độ của hai bé đang lưu trong máy?'))return;localStorage.setItem(KEY,JSON.stringify(x.data));state=readState();render();toast('Đã khôi phục tiến độ của hai bé.')}catch{toast('Không thể khôi phục file này.')}}
 window.addEventListener('click',e=>{const btn=e.target.closest('[data-act]');if(!btn)return;const {act,id}=btn.dataset;switch(act){case 'home':homeNow();break;case 'kid':chooseKid(Number(id));break;case 'start':start(id);break;case 'category':stopVoice();section=id;page='category';render();scrollTo(0,0);break;case 'next':next();break;case 'replay':{const s=allLessons[currentId].steps[pos];speak(s.say,s.mp3);break;}case 'answer':selected(Number(id));break;case 'clear':traceDist=0;solved=false;render();break;case 'repeat':start(currentId);break;case 'parent':stopVoice();page='parent';render();scrollTo(0,0);break;case 'rename':{const value=$(`#nm${id}`)?.value?.trim();if(value){state.kids[Number(id)].name=value.slice(0,28);save();render();toast('Đã lưu tên bé.')}break;}case 'backup':backup();break;case 'sound':speak('Xin chào con! Hôm nay cô trò mình cùng học nhé!','welcome');break;}});
-window.addEventListener('input',e=>{if(e.target.id==='speed'){state.speed=Number(e.target.value);save();const v=$('#speedValue');if(v)v.textContent=Math.round(state.speed*100)+'%';if(!audio.paused)audio.playbackRate=state.speed;}});
-window.addEventListener('change',e=>{if(e.target.id==='restore')restore(e.target.files[0])});window.addEventListener('pagehide',stopVoice);
+window.addEventListener('change',e=>{
+ if(e.target.id==='restore')restore(e.target.files[0]);
+ else if(e.target.id==='tinyVoice'){window.BVHViTTS?.setVoice(e.target.value);stopVoice();}
+ else if(e.target.id==='tinySpeed'){window.BVHViTTS?.setSpeed(e.target.value);stopVoice();}
+});
+window.addEventListener('pagehide',stopVoice);
 render();
 if('serviceWorker'in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
