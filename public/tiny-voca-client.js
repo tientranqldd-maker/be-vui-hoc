@@ -69,7 +69,7 @@ function ensureWorker(){
   fail("Thiết bị không hỗ trợ Web Worker hoặc Web Audio.");return false;
  }
  if(worker){try{worker.terminate()}catch(e){}worker=null;}
- try{worker=new Worker("./tiny-voca/worker.js?v=0.2.2-bvh1");}
+ try{worker=new Worker("./tiny-voca/worker.js?v=0.2.2-bvh2");}
  catch(e){fail("Không mở được mô-đun TinyVoca-Vi: "+(e?.message||e));return false;}
  initState="loading";lastError="";progress=0;
  worker.onerror=e=>{fail("Lỗi tải bộ TTS: "+(e?.message||"Web Worker"));};
