@@ -209,7 +209,8 @@ function readChoice(n){
  if(state.phase!=="play"||state.index>=QUESTIONS.length||n<0||n>2)return;
  clearIdle();idleStage=0;
  coach("🔊 Cô đọc phương án "+String.fromCharCode(65+n)+" nhé. Nghe không phải là chọn đâu!","talk");
- speak(QUESTIONS[state.index][1][n],()=>{
+ const optionText=state.index===14?String(QUESTIONS[state.index][1][n]).split("").map(c=>({"0":"không","1":"một","2":"hai","3":"ba","4":"bốn","5":"năm"}[c]||c)).join(", "):QUESTIONS[state.index][1][n];
+ speak(optionText,()=>{
   if(state.phase!=="play"||state.reveal)return;
   coach("Con đã nghe xong. Bây giờ con chọn hình nhé!","ready");scheduleIdle();
  });
