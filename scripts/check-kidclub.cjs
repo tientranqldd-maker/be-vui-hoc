@@ -1,0 +1,46 @@
+/* Source-level regression checks for the Kidclub quiz; no browser or server required. */
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const path=require("node:path");
+const file=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
+const html=file("public/kidclub-golden-bell.html");
+const coach=file("public/kidclub-coach.js");
+const voice=file("public/english-voice.js");
+const effects=file("public/kidclub-effects.js");
+const sw=file("public/sw.js");
+const source=html.match(/<script>\s*([\s\S]*?)<\/script>/)?.[1];
+assert(source,"Quiz inline script not found");
+for(const [name,code] of [["quiz",source],["coach",coach],["voice",voice],["effects",effects],["service worker",sw]])new vm.Script(code,{filename:name});
+const quizData=source.match(/const QUESTIONS=(\[[\s\S]*?\]);\s*const ROUND=/);
+assert(quizData,"Question bank missing");
+const questions=JSON.parse(quizData[1]);
+assert.equal(questions.length,30,"Must keep exactly 30 questions");
+for(const [i,q] of questions.entries()){
+ assert.equal(q[1].length,3,"Question "+(i+1)+" must have A/B/C");
+ assert(Number.isInteger(q[2])&&q[2]>=0&&q[2]<3,"Question "+(i+1)+" invalid answer");
+ assert.equal(q[3].length,3,"Question "+(i+1)+" missing option images");
+}
+assert.equal(questions[4][0],"What do we use to see?","Eye question must not spoil its answer");
+assert.equal(questions[7][0],"Which shape has no corners?","Shape question must not spoil its answer");
+assert(source.includes("(reveal?q[4]:'🔔')"),"Center picture must be hidden until answer");
+assert(source.includes('if(state.reveal||state.phase!=="play"||state.index>=30)return;'),"Duplicate scoring guard missing");
+assert(source.includes("if(correct)state.score+=ROUND[Math.floor(state.index/10)][3]"),"Point rule changed");
+const hintData=coach.match(/const HINTS=(\[[\s\S]*?\]);\s*let autoRead=/);
+assert(hintData,"Teacher hint data missing");
+const hints=JSON.parse(hintData[1]);
+assert.equal(hints.length,30,"Each question must have a specific explanation");
+assert(hints.every(x=>x.length>=20),"Empty/weak hint");
+assert(coach.includes("11000")&&coach.includes("24000"),"Patient non-blocking prompts missing");
+assert(coach.includes("stage!==0"),"Idle reminders must not loop");
+assert(coach.includes('document.visibilityState==="hidden"'),"Hidden tab must not keep nudging");
+assert(coach.includes('document.querySelector(".quiz-card")'),"Teacher UI mount missing");
+assert(coach.includes('wrap.appendChild(play)'),"Separate listen option missing");
+assert(coach.includes("if(answered||index<0)return"),"Answered questions must not continue coaching");
+assert(source.includes("KidclubCoach?.begin(state.index,QUESTIONS[state.index][0],{autoSpeak:true})"),"Next question must auto-read");
+assert(source.includes('data-action="hear-choice"')||coach.includes('play.dataset.action="hear-choice"'),"Listen controls missing");
+assert(source.includes('act==="explain"'),"Hint handler missing");
+assert(html.includes("kidclub-coach.js?v=31")&&html.includes("kidclub-coach.css?v=31"),"Coach assets missing from HTML");
+assert(sw.includes("'./kidclub-coach.js?v=31'")&&sw.includes("'./kidclub-coach.css?v=31'"),"Coach assets missing from offline cache");
+console.log("Kidclub checks passed: 30 questions, 30 explanations, code syntax, audio/help, fairness, reminders, PWA.");
