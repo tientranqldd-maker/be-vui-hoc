@@ -1,0 +1,44 @@
+name: Deploy Bé Vui Học to existing Cloudflare Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: be-vui-hoc-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f public/index.html
+          test -f public/kidclub-golden-bell.html
+          test -f public/english.html
+          test -f public/english-voice.js
+          test -f public/sw.js
+          node --check public/app.js
+          node --check public/english-voice.js
+          node --check public/sw.js
+          node -e "const fs=require('node:fs'); for(const path of ['public/english.html','public/kidclub-golden-bell.html']) { const html=fs.readFileSync(path,'utf8'); const matches=[...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)]; for(const m of matches) new Function(m[1]); }"
+      - name: Deploy static assets to existing Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config wrangler.jsonc
