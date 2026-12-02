@@ -40,7 +40,7 @@ details{margin-top:18px;text-align:left;border:2px solid #eee0f2;border-radius:1
 @media(max-width:550px){.choices{grid-template-columns:1fr;gap:9px}.choice{min-height:78px;flex-direction:row;justify-content:flex-start;padding:9px 15px;text-align:left}.choice .emoji{font-size:43px}.rounds{gap:5px}.round{padding:10px 3px}.round strong{font-size:14px}.round span{font-size:28px}.round small{font-size:11px}.kid{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style>
-</head><body><main id="app"></main>
+<script src="./english-voice.js?v=28" defer></script></head><body><main id="app"></main>
 <script>
 (function(){
 "use strict";
@@ -91,34 +91,20 @@ function question(){const i=state.index,q=QUESTIONS[i],r=ROUND[Math.floor(i/10)]
 return head()+'<div class="stats"><span>'+r[1]+' Vòng '+(Math.floor(i/10)+1)+': '+r[0]+'</span><span>⭐ '+state.score+' điểm</span><span>Câu '+(i+1)+'/30</span></div><div class="meter" aria-label="Tiến độ"><i style="width:'+((i+1)/30*100)+'%"></i></div><section class="card"><div class="pill">Câu hỏi '+(i+1)+'</div><div class="art" aria-hidden="true">'+q[4]+'</div><div class="question" lang="en">'+safe(q[0])+'</div><button class="btn secondary" data-action="speak">🔊 Nghe câu hỏi</button><p id="voiceStatus" class="small" role="status" aria-live="polite"></p><div class="choices">'+q[1].map((v,n)=>'<button class="choice '+(reveal?(n===q[2]?'right':n===answer?'wrong':''):'')+'" data-action="choose" data-id="'+n+'" '+(reveal||hard?'disabled':'')+'><span class="letter">'+String.fromCharCode(65+n)+'</span><span class="emoji">'+q[3][n]+'</span><span lang="en">'+safe(v)+'</span></button>').join('')+'</div>'+(hard&&!reveal?'<p class="small">Giáo viên nghe bé trả lời rồi chấm đúng/sai.</p><div class="row"><button class="btn secondary" data-action="judge" data-id="1">✅ Trả lời đúng</button><button class="btn warn" data-action="judge" data-id="0">❌ Chưa đúng</button></div>':'')+(reveal?'<p class="feedback '+((answer===q[2])?'':'bad')+'" role="status">'+(answer===q[2]?'🌟 Correct! Giỏi lắm!':'💛 Good try! Đáp án đúng: '+safe(q[1][q[2]]))+'</p><div class="row"><button class="btn" data-action="next">'+(i===29?'🏆 XEM KẾT QUẢ':i===9||i===19?'🚀 VÀO VÒNG TIẾP':'CÂU TIẾP THEO ➜')+'</button></div>':'')+'</section><p class="small" style="text-align:center;margin-top:22px">Tối đa 60 điểm · Không loại bé khi trả lời sai.</p>';}
 function finished(){const best=Number(stored()["kid"+active]?.best)||state.score;return head()+'<section class="card"><span class="pill">KIDCLUB · RUNG CHUÔNG VÀNG</span><div class="art">🏆🎊🔔</div><h1>CHÚC MỪNG '+safe(name).toUpperCase()+'!</h1><p class="summary">You did it! Con hoàn thành 3 vòng thi!</p><div class="result">'+state.score+' / 60 ⭐</div><p class="lead">Đúng '+state.answers.filter((v,i)=>v===QUESTIONS[i][2]).length+' / 30 câu · Thành tích tốt nhất trên thiết bị: '+best+'/60</p><p class="small">Đây là thành tích luyện tập riêng, không phải xếp hạng giữa các thí sinh Kidclub.</p><div class="row"><button class="btn" data-action="reset">🔁 Thi lại</button><a class="btn secondary" style="text-decoration:none" href="./">🏡 Về lớp học</a></div><details><summary>📋 Xem lại các câu chưa đúng</summary>'+state.answers.map((v,i)=>v===QUESTIONS[i][2]?'':'<p><strong>Câu '+(i+1)+':</strong> '+safe(QUESTIONS[i][0])+'<br>✅ '+safe(QUESTIONS[i][1][QUESTIONS[i][2]])+'</p>').filter(Boolean).join('')+'</details></section>';}
 function render(){child();root.innerHTML=state.phase==="intro"?intro():state.phase==="finish"?finished():question();}
-let voiceToken=0,activeUtterance=null,voiceTimer=null,lastVoiceError="",voiceReady=false;
-function englishVoices(){
- if(!("speechSynthesis" in window))return [];
- try{return speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)).sort((a,b)=>(Number(/female|jenny|aria|sonia|samantha|zira/i.test(b.name))-Number(/female|jenny|aria|sonia|samantha|zira/i.test(a.name)))||Number(b.lang==="en-US")-Number(a.lang==="en-US"));}catch(e){return []}
+function voiceStatus(message){const el=document.getElementById("voiceStatus");if(el)el.textContent=message;}
+function clearVoice(){window.BeEnglishVoice?.stop();}
+function checkVoices(){
+ const engine=window.BeEnglishVoice;
+ if(!engine){voiceStatus("⚠️ Chưa tải được bộ đọc tiếng Anh. Kiểm tra phiên bản website.");return}
+ const voices=engine.englishVoices();
+ voiceStatus(voices.length?"✅ Giọng tiếng Anh: "+(engine.currentVoice()?.name||voices[0].name)+".":"🔊 Chrome chưa liệt kê giọng English; vẫn có thể thử giọng mặc định bằng nút Nghe.");
 }
-function voiceStatus(msg){const el=document.getElementById("voiceStatus");if(el)el.textContent=msg;}
-function clearVoice(){
- voiceToken++;if(voiceTimer){clearTimeout(voiceTimer);voiceTimer=null;}activeUtterance=null;
- if("speechSynthesis" in window)try{speechSynthesis.cancel()}catch(e){}
-}
-function checkVoices(){const v=englishVoices();voiceReady=!!v.length;if(!document.getElementById("voiceStatus"))return;voiceStatus(v.length?"✅ Có "+v.length+" giọng tiếng Anh. Ưu tiên: "+v[0].name+".":"⚠️ Chrome chưa cung cấp giọng tiếng Anh. Cần cài giọng English trên thiết bị; giáo viên vẫn có thể đọc câu hỏi.");}
 function speak(text){
- if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){voiceStatus("⚠️ Trình duyệt không hỗ trợ đọc thành tiếng.");return;}
- // Only use an English voice: a Vietnamese default voice would mispronounce the questions.
- const v=englishVoices()[0];if(!v){checkVoices();return;}
- clearVoice();const token=voiceToken;lastVoiceError="";
- try{
-  const u=new SpeechSynthesisUtterance(text||QUESTIONS[state.index][0].replace(/\s*\(Point to your eyes\.\)/,""));activeUtterance=u;
-  u.voice=v;u.lang=v.lang;u.rate=.86;u.pitch=1;u.volume=1;
-  u.onstart=()=>{if(token!==voiceToken)return;if(voiceTimer)clearTimeout(voiceTimer);voiceStatus("🔊 Đang đọc bằng "+v.name+"…");};
-  u.onend=()=>{if(token!==voiceToken)return;activeUtterance=null;voiceStatus("✅ Đã đọc xong. Bấm Nghe câu hỏi để nghe lại.");};
-  u.onerror=e=>{if(token!==voiceToken)return;activeUtterance=null;lastVoiceError=e.error||"synthesis-failed";voiceStatus("⚠️ Không phát được giọng "+v.name+" ("+lastVoiceError+"). Kiểm tra âm lượng, cài giọng English hoặc đổi thiết bị.");};
-  voiceStatus("⏳ Đang mở giọng "+v.name+"…");
-  speechSynthesis.speak(u);
-  voiceTimer=setTimeout(()=>{if(token!==voiceToken||!activeUtterance)return;voiceStatus("⚠️ Chrome chưa bắt đầu đọc. Hãy thử bấm lại; nếu vẫn không nghe, kiểm tra giọng English của Windows/Chrome.");},8000);
- }catch(e){lastVoiceError="synthesis-failed";voiceStatus("⚠️ Không thể mở bộ đọc tiếng Anh trên trình duyệt này.");}
+ const engine=window.BeEnglishVoice;
+ if(!engine){voiceStatus("⚠️ Không tải được bộ đọc tiếng Anh. Thử tải lại trang.");return}
+ engine.speak(text||QUESTIONS[state.index][0].replace(/\s*\(Point to your eyes\.\)/,""),{onState:s=>voiceStatus((s.state==="error"?"⚠️ ":"")+s.message)});
 }
-if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",checkVoices);
+window.addEventListener("beenglish:voices",checkVoices);
 function setAnswer(a){if(state.reveal||state.phase!=="play"||state.index>=30)return;state.answers[state.index]=a;if(a===QUESTIONS[state.index][2])state.score+=ROUND[Math.floor(state.index/10)][3];state.reveal=true;save();render();}
 root.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b)return;const act=b.dataset.action;
 if(act==="start"){clearVoice();state={phase:"play",index:0,score:0,answers:[],reveal:false,hard:!!document.getElementById("hard")?.checked};save();render();}
