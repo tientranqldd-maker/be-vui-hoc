@@ -25,7 +25,7 @@ assert(game.includes("11000")&&game.includes("24000"),"Idle prompts must exist")
 assert(game.includes("function explain()")&&game.includes("function readChoice(n)"));
 assert(game.includes('state.index===14?String('),"Read 113, 114, 115 as digit sequences");
 assert(!game.includes("speechSynthesis"),"Vietnamese quiz must use independent TinyVoca-Vi");
-assert(html.includes("tiny-voca-client.js?v=1"),"Standalone TTS client must load before quiz");
+assert(html.includes("tiny-voca-client.js?v=2"),"Standalone TTS client must load before quiz");
 const map=new Map();const memory={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
 const listeners={},spoken=[],app={innerHTML:"",addEventListener(type,cb){listeners[type]=cb}};
 const document={
