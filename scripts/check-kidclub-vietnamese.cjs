@@ -15,15 +15,17 @@ assert(qs.every(q=>q.length===6&&q[1].length===3&&q[3].length===3&&Number.isInte
 assert.deepEqual(Array.from(qs,q=>q[2]),[1,0,1,1,1,1,1,0,1,1,1,1,2,1,1,0,1,0,1,1],"User supplied correct answers must remain unchanged");
 assert(qs[14][1][1]==="114","Keep the Vietnamese fire emergency answer");
 assert(qs[19][1][1]==="Nền đỏ, sao vàng","Keep Vietnam flag question");
-assert(html.includes('lang="vi"')&&html.includes("kidclub-vietnamese-data.js?v=1")&&html.includes("kidclub-vietnamese.js?v=3"));
+assert(html.includes('lang="vi"')&&html.includes("kidclub-vietnamese-data.js?v=1")&&html.includes("kidclub-vietnamese.js?v=4"));
 assert(html.includes("kidclub-effects.js?v=30")&&html.includes("kidclub-vietnamese.css?v=2"));
-assert(sw.includes("'./kidclub-vietnamese.html'")&&sw.includes("'./kidclub-vietnamese-data.js?v=1'")&&sw.includes("'./kidclub-vietnamese.js?v=3'")&&sw.includes("'./kidclub-vietnamese.css?v=2'"));
+assert(sw.includes("'./kidclub-vietnamese.html'")&&sw.includes("'./kidclub-vietnamese-data.js?v=1'")&&sw.includes("'./kidclub-vietnamese.js?v=4'")&&sw.includes("'./kidclub-vietnamese.css?v=2'"));
 assert(home.includes('href="./kidclub-vietnamese.html"')&&english.includes('href="./kidclub-vietnamese.html"'));
 assert(game.includes('answered?q[3][q[2]]:"🔔"'),"Do not reveal answer illustration until after response");
 assert(game.includes('if(state.phase!=="play"||state.reveal||!Number.isInteger(n)||n<0||n>2)return;'),"Must prevent double scoring");
 assert(game.includes("11000")&&game.includes("24000"),"Idle prompts must exist");
 assert(game.includes("function explain()")&&game.includes("function readChoice(n)"));
 assert(game.includes('state.index===14?String('),"Read 113, 114, 115 as digit sequences");
+assert(!game.includes("speechSynthesis"),"Vietnamese quiz must use independent TinyVoca-Vi");
+assert(html.includes("tiny-voca-client.js?v=1"),"Standalone TTS client must load before quiz");
 const map=new Map();const memory={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
 const listeners={},spoken=[],app={innerHTML:"",addEventListener(type,cb){listeners[type]=cb}};
 const document={
@@ -33,12 +35,16 @@ const document={
 let nextTimer=0;const timers=new Map();
 function setTimeoutFake(cb,time){const id=++nextTimer;timers.set(id,{cb,time});return id;}
 function clearTimeoutFake(id){timers.delete(id);}
-class Utterance{constructor(text){this.text=text;}}
-const synth={getVoices(){return [{lang:"vi-VN",name:"Vietnamese test voice",voiceURI:"vi-1"}]},speak(u){spoken.push(u.text)},cancel(){},addEventListener(){}};
-const win={KidclubVietnameseQuestions:qs,speechSynthesis:synth,addEventListener(){},scrollTo(){},
+const tiny={
+ calls:[],settings(){return {voiceId:1,speed:.9,voices:[{id:1,name:"Quỳnh Anh"},{id:2,name:"Trúc Ly"},{id:0,name:"Mai Anh"}],rates:[{value:.75,label:"Chậm"},{value:.9,label:"Vừa"},{value:1.1,label:"Nhanh"}]};},
+ getStatus(){return {state:"ready",ready:true,modelBytes:14000000};},
+ speak(text,options={}){this.calls.push(String(text));spoken.push(String(text));options.onState?.({state:"speaking",message:"Cô đang đọc…"});return true;},
+ stop(){},preload(){return true},subscribe(){return ()=>{}},setVoice(){return true},setSpeed(){return true}
+};
+const win={KidclubVietnameseQuestions:qs,BVHViTTS:tiny,addEventListener(){},scrollTo(){},
  KidclubEffects:{button(){return ""},stop(){},toggle(){},answer(){}}};
 vm.runInNewContext(game,{window:win,document,localStorage:memory,setTimeout:setTimeoutFake,clearTimeout:clearTimeoutFake,
- SpeechSynthesisUtterance:Utterance,confirm:()=>true});
+ confirm:()=>true});
 function click(action,id){
  assert(listeners.click,"Click handler should be attached");
  listeners.click({target:{closest(){return {dataset:{action,id:String(id??"")}}}}});
