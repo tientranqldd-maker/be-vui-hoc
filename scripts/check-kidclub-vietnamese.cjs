@@ -35,7 +35,7 @@ function setTimeoutFake(cb,time){const id=++nextTimer;timers.set(id,{cb,time});r
 function clearTimeoutFake(id){timers.delete(id);}
 class Utterance{constructor(text){this.text=text;}}
 const synth={getVoices(){return [{lang:"vi-VN",name:"Vietnamese test voice",voiceURI:"vi-1"}]},speak(u){spoken.push(u.text)},cancel(){},addEventListener(){}};
-const win={KidclubVietnameseQuestions:qs,speechSynthesis:synth,addEventListener(){},
+const win={KidclubVietnameseQuestions:qs,speechSynthesis:synth,addEventListener(){},scrollTo(){},
  KidclubEffects:{button(){return ""},stop(){},toggle(){},answer(){}}};
 vm.runInNewContext(game,{window:win,document,localStorage:memory,setTimeout:setTimeoutFake,clearTimeout:clearTimeoutFake,
  SpeechSynthesisUtterance:Utterance,confirm:()=>true});
