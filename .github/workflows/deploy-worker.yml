@@ -32,6 +32,8 @@ jobs:
           test -f public/english.html
           test -f public/english-voice.js
           test -f public/sw.js
+          test -f public/tiny-voca/LICENSE
+          test -f public/tiny-voca-client.js
           node --check public/app.js
           node --check public/english-voice.js
           node --check public/kidclub-coach.js
@@ -41,6 +43,9 @@ jobs:
           node scripts/check-kidclub-english-speed.cjs
           node --check public/kidclub-vietnamese-data.js
           node --check public/kidclub-vietnamese.js
+          node --check public/tiny-voca-client.js
+          node --check public/tiny-voca/worker.js
+          node --check public/tiny-voca/g2p.js
           node scripts/check-kidclub-vietnamese.cjs
           node scripts/check-vietnamese-voices.cjs
           node scripts/check-worker-config.cjs
