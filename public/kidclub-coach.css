@@ -1,0 +1,26 @@
+/* Kidclub teacher coaching and gentle choices */
+.coach-panel{display:flex;align-items:center;gap:17px;max-width:720px;margin:10px auto 15px;padding:13px 17px;background:#fdf4ff;border:2px solid #ebdafb;border-radius:23px;text-align:left}
+.coach-avatar{font-size:clamp(48px,8vw,72px);flex:none;line-height:1.1;transform-origin:bottom center;animation:coach-bob 3.6s ease-in-out infinite}
+.coach-avatar[data-mode="wave"]{animation:coach-wave 1.1s ease-in-out 2}
+.coach-avatar[data-mode="talk"]{animation:coach-talk .65s ease-in-out infinite alternate}
+.coach-avatar[data-mode="win"]{animation:coach-win .6s ease-in-out 2}
+.coach-dialogue{flex:1;min-width:0}.coach-name{font-size:13px;font-weight:950;letter-spacing:.03em;color:#8056b5}
+.coach-bubble{font-size:clamp(15px,3vw,18px);font-weight:850;line-height:1.48;margin:4px 0;color:#463065}
+.coach-hint{font-size:clamp(15px,3vw,17px);font-weight:750;line-height:1.5;color:#276481;background:#e7f6ff;padding:10px 13px;border:1px solid #baddf0;border-radius:14px;margin:11px 0 0}
+.coach-hint[hidden]{display:none}
+.coach-controls{gap:9px}.coach-controls .btn{min-height:52px}
+.coach-auto{font-size:14px!important;min-height:44px!important;padding:8px 14px!important}
+.choices .choice-wrap{position:relative;min-width:0}
+.choices .choice{width:100%}
+.option-audio{position:absolute;right:7px;top:8px;width:45px;height:44px;display:grid;place-items:center;border:2px solid #bddded;background:#f4faff;border-radius:14px;color:#356d91;font-size:22px;z-index:2}
+.option-audio:active{transform:scale(.95)}
+.choices.attention .choice-wrap{animation:choice-invite .65s ease-in-out 1}
+.choices.attention .choice-wrap:nth-child(2){animation-delay:.16s}
+.choices.attention .choice-wrap:nth-child(3){animation-delay:.32s}
+@keyframes coach-bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+@keyframes coach-wave{0%,100%{transform:rotate(0)}30%{transform:rotate(-10deg)}65%{transform:rotate(10deg)}}
+@keyframes coach-talk{0%{transform:scale(1)}100%{transform:scale(1.045)}}
+@keyframes coach-win{0%,100%{transform:translateY(0)}40%{transform:translateY(-15px)}}
+@keyframes choice-invite{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media(max-width:550px){.coach-panel{padding:11px;gap:10px}.coach-avatar{font-size:50px}.coach-controls .btn{font-size:15px;min-height:48px;padding:9px 12px}.option-audio{right:9px;top:calc(50% - 22px)}.choice{padding-right:62px!important}.coach-bubble{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.coach-avatar,.choices.attention .choice-wrap{animation:none!important}}
