@@ -32,3 +32,11 @@
 .quiz-card .coach-avatar{font-size:55px}
 .quiz-card .coach-controls{margin-top:2px}
 @media(max-width:550px){.quiz-card .quiz-art.art-hidden{width:75px;min-height:63px;font-size:44px}.quiz-card .coach-avatar{font-size:45px}}
+
+/* Preschool TTS controls: three large, clear listening speeds. */
+.reading-speed{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;margin:11px auto 14px;max-width:760px;padding:8px 10px;border-radius:17px;background:#f4f8ff;border:1px solid #d2e5fa}
+.speed-caption{font-size:14px;font-weight:850;color:#4f5f8b;margin-right:5px}
+.speed-choice{padding:10px 13px;min-height:43px;border:2px solid #d3dbec;background:#fff;color:#453866;border-radius:13px;font-size:15px;font-weight:850}
+.speed-choice.selected,.speed-choice[aria-pressed="true"]{background:#e5f6e9;border-color:#4caa7a;color:#205f45}
+.speed-choice:focus-visible{outline:3px solid #328be0;outline-offset:2px}
+@media(max-width:550px){.reading-speed{gap:5px;margin:8px auto 12px;padding:7px}.speed-caption{width:100%;text-align:center}.speed-choice{font-size:13px;min-height:43px;padding:8px 10px}}
