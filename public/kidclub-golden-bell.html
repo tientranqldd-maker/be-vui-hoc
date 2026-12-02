@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff2cf"><meta name="color-scheme" content="only light">
+<title>🏆 Rung chuông vàng Kidclub – Bé Vui Học</title>
+<link rel="icon" href="./icons/icon-192.png"><link rel="manifest" href="./manifest.webmanifest">
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#43315f;background:#fff4dc;color-scheme:only light}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(155deg,#fff3d0,#e6f9ff 55%,#f7eaff);min-height:100vh}
+button,a{font:inherit}button{cursor:pointer;border:0}button:focus-visible,a:focus-visible{outline:4px solid #247ac9;outline-offset:3px}button:disabled{cursor:default;opacity:.65}
+#app{max-width:900px;margin:auto;padding:14px 16px 40px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+a.back{text-decoration:none;color:#46335e;background:white;border:2px solid #ece2eb;border-radius:16px;padding:12px 16px;font-weight:850}
+.kid{background:#fff;border-radius:18px;padding:10px 12px;font-weight:850;border:2px solid #e7daed}
+.card{background:#fff;border:5px solid #fff;border-radius:30px;padding:clamp(20px,5vw,38px);box-shadow:0 9px 0 #e5d8d2,0 20px 32px #6a568524;text-align:center}
+h1{font-size:clamp(29px,6vw,48px);margin:8px 0}h2{font-size:clamp(24px,5vw,33px);margin:8px 0}p{line-height:1.55}
+.art{font-size:clamp(75px,18vw,125px);margin:10px auto;line-height:1.3}
+.small{font-size:14px;color:#786a88}.lead{font-size:18px;font-weight:700}
+.pill{display:inline-block;border-radius:24px;background:#ffebad;color:#805313;padding:8px 15px;font-weight:900}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.btn{background:#7754ce;color:white;border-radius:18px;min-height:58px;padding:13px 23px;font-size:20px;font-weight:900;box-shadow:0 5px 0 #50348d}
+.btn.secondary{background:#e7f5ff;color:#275d83;box-shadow:none;border:2px solid #b9dcea;font-size:17px}
+.btn.warn{background:#fff0dd;color:#8d4c22;box-shadow:none;border:2px solid #f4c7aa;font-size:17px}
+.rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:22px 0}
+.round{padding:17px 9px;border:2px solid #eadbeb;border-radius:20px;background:#fffaf3}
+.round strong{display:block;font-size:18px}.round span{font-size:37px}.round small{display:block;color:#746781;margin-top:5px}
+.stats{display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:900;flex-wrap:wrap;margin-bottom:12px}
+.meter{height:13px;border-radius:14px;background:#e6dfec;overflow:hidden;margin:10px 0 18px}.meter i{display:block;height:100%;background:#74bc94;transition:width .2s}
+.question{font-weight:950;font-size:clamp(24px,5vw,35px);line-height:1.3;margin:12px 0 20px}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:22px auto;max-width:800px}
+.choice{min-height:146px;background:#f3edff;color:#443269;border:4px solid #e2d3fc;border-radius:25px;font-weight:950;padding:12px 8px;display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;font-size:clamp(17px,3vw,22px)}
+.choice .emoji{font-size:clamp(36px,8vw,66px);line-height:1.15}
+.choice.right{border-color:#36ad71;background:#def8e8}.choice.wrong{border-color:#e6a2a2;background:#fff0f0}
+.choice:disabled{opacity:1}.letter{background:white;border-radius:12px;padding:3px 10px;font-size:16px}
+.feedback{font-size:20px;font-weight:900;min-height:37px;color:#2b8859}.feedback.bad{color:#b56835}
+.toggle{display:inline-flex;gap:8px;align-items:center;font-weight:800;background:#f7f1ff;border-radius:15px;padding:10px 13px;margin:10px 0}
+details{margin-top:18px;text-align:left;border:2px solid #eee0f2;border-radius:15px;padding:12px 15px}
+.summary{font-size:clamp(20px,4vw,27px);font-weight:900}.result{font-size:clamp(36px,8vw,60px);color:#6946bd;font-weight:1000;margin:8px}
+@media(max-width:550px){.choices{grid-template-columns:1fr;gap:9px}.choice{min-height:78px;flex-direction:row;justify-content:flex-start;padding:9px 15px;text-align:left}.choice .emoji{font-size:43px}.rounds{gap:5px}.round{padding:10px 3px}.round strong{font-size:14px}.round span{font-size:28px}.round small{font-size:11px}.kid{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head><body><main id="app"></main>
+<script>
+(function(){
+"use strict";
+const QUESTIONS=[
+["What color is the sun?",["Blue","Yellow","Green"],1,["🔵","☀️","🟢"],"☀️"],
+["Which animal says 'Meow, meow'?",["Dog","Cat","Pig"],1,["🐶","🐱","🐷"],"🐱"],
+["How many fingers do you have on one hand?",["Five","Two","Ten"],0,["🖐️","✌️","🙌"],"🖐️"],
+["What fruit is red and round?",["Banana","Apple","Orange"],1,["🍌","🍎","🍊"],"🍎"],
+["What are these? (Point to your eyes.)",["Nose","Mouth","Eyes"],2,["👃","👄","👀"],"👀"],
+["Which animal has a very long neck?",["Elephant","Giraffe","Monkey"],1,["🐘","🦒","🐒"],"🦒"],
+["What do you wear on your feet?",["Hat","Shoes","Shirt"],1,["🧢","👟","👕"],"👟"],
+["Which shape is round like a circle?",["Circle","Square","Triangle"],0,["🟠","🟦","🔺"],"🟠"],
+["Who teaches you at Kidclub school?",["Doctor","Teacher","Police officer"],1,["👩‍⚕️","👩‍🏫","👮"],"👩‍🏫"],
+["How is the weather when it rains?",["Sunny","Rainy","Windy"],1,["☀️","🌧️","💨"],"🌧️"],
+["How many legs does a spider have?",["Six","Eight","Four"],1,["6️⃣","8️⃣","4️⃣"],"🕷️"],
+["What color do you get when you mix red and yellow?",["Green","Orange","Purple"],1,["🟢","🟠","🟣"],"🎨"],
+["Which vehicle flies in the sky?",["Car","Boat","Airplane"],2,["🚗","⛵","✈️"],"✈️"],
+["What do you use to brush your teeth?",["Toothbrush","Comb","Spoon"],0,["🪥","🪮","🥄"],"🪥"],
+["Which animal lives in the water?",["Lion","Fish","Rabbit"],1,["🦁","🐟","🐰"],"🐟"],
+["One plus two equals...?",["Two","Three","Four"],1,["2️⃣","3️⃣","4️⃣"],"1️⃣ + 2️⃣"],
+["What do you say before going to bed at night?",["Good morning","Good night","Goodbye"],1,["🌞","🌙","👋"],"🌙"],
+["Which vegetable do rabbits love to eat?",["Carrot","Tomato","Potato"],0,["🥕","🍅","🥔"],"🐰"],
+["How many wheels does a bicycle have?",["One","Two","Four"],1,["1️⃣","2️⃣","4️⃣"],"🚲"],
+["What is the opposite of 'big'?",["Tall","Small","Long"],1,["🦒","🐭","📏"],"🐘 🐭"],
+["I have four legs. I bark 'Woof, woof.' Who am I?",["Dog","Cat","Duck"],0,["🐶","🐱","🦆"],"🐶"],
+["What color is a panda?",["Black and white","Yellow","Pink"],0,["🐼","🟡","🩷"],"🐼"],
+["Which day comes after Monday?",["Sunday","Tuesday","Friday"],1,["☀️","📅","🎉"],"📅"],
+["Where do you go when you are sick?",["Hospital","Supermarket","Playground"],0,["🏥","🛒","🛝"],"🏥"],
+["What do you use to cut paper?",["Spoon","Scissors","Crayon"],1,["🥄","✂️","🖍️"],"✂️"],
+["How many days are there in a week?",["Five","Six","Seven"],2,["5️⃣","6️⃣","7️⃣"],"📅"],
+["I am yellow. Monkeys love to eat me. What am I?",["Apple","Banana","Grape"],1,["🍎","🍌","🍇"],"🍌"],
+["What is the name of our country?",["Vietnam","Japan","Thailand"],0,["🇻🇳","🇯🇵","🇹🇭"],"🇻🇳"],
+["Which traffic light color means 'STOP'?",["Green","Yellow","Red"],2,["🟢","🟡","🔴"],"🚦"],
+["What do you say when someone gives you a gift?",["Thank you","Good night","I'm sorry"],0,["🎁","🌙","😔"],"🎁"]
+];
+const ROUND=[["KHỞI ĐỘNG","🌞","Nhận biết",1],["TĂNG TỐC","🚀","Tư duy nhanh",2],["VỀ ĐÍCH","🏆","Thử thách",3]];
+const STORAGE="be-vui-hoc-kidclub-quiz-v1",FAMILY="be-vui-hoc-family-v25";
+const root=document.getElementById("app");
+let state={phase:"intro",index:0,score:0,answers:[],reveal:false,hard:false},name="Bé",active=0;
+function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function child(){try{const d=JSON.parse(localStorage.getItem(FAMILY)||"null");active=d&&d.active===1?1:0;name=d&&d.kids&&d.kids[active]&&d.kids[active].name||"Bé";}catch(e){active=0;name="Bé";}}
+function stored(){try{return JSON.parse(localStorage.getItem(STORAGE)||"{}")}catch(e){return {}}}
+function save(){try{let s=stored();s["kid"+active]={index:state.index,score:state.score,answers:state.answers,phase:state.phase,hard:state.hard,best:Math.max(Number(s["kid"+active]?.best)||0,state.phase==="finish"?state.score:0)};localStorage.setItem(STORAGE,JSON.stringify(s));}catch(e){}}
+function load(){child();const s=stored()["kid"+active];if(s&&Array.isArray(s.answers)&&s.answers.length<=30&&Number.isInteger(s.index)&&s.index>=0&&s.index<=30){state={phase:s.phase==="finish"?"finish":s.phase==="play"?"play":"intro",index:s.index,score:Number(s.score)||0,answers:s.answers,reveal:s.answers.length>0&&s.index<30&&s.answers.length> s.index,hard:!!s.hard};}}
+function head(){return '<header><a class="back" href="./">🏠 Trang chủ</a><div class="kid">🧒 '+safe(name)+'</div></header>';}
+function intro(){return head()+'<section class="card"><span class="pill">KIDCLUB · LỚP LÁ 5–6 TUỔI</span><div class="art">🏆🔔🌈</div><h1>RUNG CHUÔNG VÀNG</h1><p class="lead">English Golden Bell · 30 câu hỏi tiếng Anh</p><div class="rounds">'+ROUND.map((r,i)=>'<div class="round"><span>'+r[1]+'</span><strong>Vòng '+(i+1)+'</strong><small>'+r[0]+'</small><small>10 câu · '+r[3]+' điểm/câu</small></div>').join('')+'</div><p class="small">Bé chọn A/B/C. Trả lời đúng được điểm; trả lời sai vẫn tiếp tục để vui học. Vòng 3 có thể ẩn phương án để giáo viên hỏi miệng.</p><label class="toggle"><input id="hard" type="checkbox" '+(state.hard?'checked':'')+'> 🎤 Ẩn lựa chọn ở vòng 3 (giáo viên điều khiển)</label><div class="row"><button class="btn" data-action="start">🔔 BẮT ĐẦU THI</button></div></section>';}
+function question(){const i=state.index,q=QUESTIONS[i],r=ROUND[Math.floor(i/10)],answer=state.answers[i],reveal=state.reveal&&answer!==undefined,hard=state.hard&&i>=20;
+return head()+'<div class="stats"><span>'+r[1]+' Vòng '+(Math.floor(i/10)+1)+': '+r[0]+'</span><span>⭐ '+state.score+' điểm</span><span>Câu '+(i+1)+'/30</span></div><div class="meter" aria-label="Tiến độ"><i style="width:'+((i+1)/30*100)+'%"></i></div><section class="card"><div class="pill">Câu hỏi '+(i+1)+'</div><div class="art" aria-hidden="true">'+q[4]+'</div><div class="question" lang="en">'+safe(q[0])+'</div><button class="btn secondary" data-action="speak">🔊 Nghe câu hỏi</button><div class="choices">'+q[1].map((v,n)=>'<button class="choice '+(reveal?(n===q[2]?'right':n===answer?'wrong':''):'')+'" data-action="choose" data-id="'+n+'" '+(reveal||hard?'disabled':'')+'><span class="letter">'+String.fromCharCode(65+n)+'</span><span class="emoji">'+q[3][n]+'</span><span lang="en">'+safe(v)+'</span></button>').join('')+'</div>'+(hard&&!reveal?'<p class="small">Giáo viên nghe bé trả lời rồi chấm đúng/sai.</p><div class="row"><button class="btn secondary" data-action="judge" data-id="1">✅ Trả lời đúng</button><button class="btn warn" data-action="judge" data-id="0">❌ Chưa đúng</button></div>':'')+(reveal?'<p class="feedback '+((answer===q[2])?'':'bad')+'" role="status">'+(answer===q[2]?'🌟 Correct! Giỏi lắm!':'💛 Good try! Đáp án đúng: '+safe(q[1][q[2]]))+'</p><div class="row"><button class="btn" data-action="next">'+(i===29?'🏆 XEM KẾT QUẢ':i===9||i===19?'🚀 VÀO VÒNG TIẾP':'CÂU TIẾP THEO ➜')+'</button></div>':'')+'</section><p class="small" style="text-align:center;margin-top:22px">Tối đa 60 điểm · Không loại bé khi trả lời sai.</p>';}
+function finished(){const best=Number(stored()["kid"+active]?.best)||state.score;return head()+'<section class="card"><span class="pill">KIDCLUB · RUNG CHUÔNG VÀNG</span><div class="art">🏆🎊🔔</div><h1>CHÚC MỪNG '+safe(name).toUpperCase()+'!</h1><p class="summary">You did it! Con hoàn thành 3 vòng thi!</p><div class="result">'+state.score+' / 60 ⭐</div><p class="lead">Đúng '+state.answers.filter((v,i)=>v===QUESTIONS[i][2]).length+' / 30 câu · Thành tích tốt nhất trên thiết bị: '+best+'/60</p><p class="small">Đây là thành tích luyện tập riêng, không phải xếp hạng giữa các thí sinh Kidclub.</p><div class="row"><button class="btn" data-action="reset">🔁 Thi lại</button><a class="btn secondary" style="text-decoration:none" href="./">🏡 Về lớp học</a></div><details><summary>📋 Xem lại các câu chưa đúng</summary>'+state.answers.map((v,i)=>v===QUESTIONS[i][2]?'':'<p><strong>Câu '+(i+1)+':</strong> '+safe(QUESTIONS[i][0])+'<br>✅ '+safe(QUESTIONS[i][1][QUESTIONS[i][2]])+'</p>').filter(Boolean).join('')+'</details></section>';}
+function render(){child();root.innerHTML=state.phase==="intro"?intro():state.phase==="finish"?finished():question();}
+function speak(){if(!("speechSynthesis" in window))return alert("Trình duyệt chưa hỗ trợ giọng đọc tiếng Anh.");try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(QUESTIONS[state.index][0].replace(/\s*\(Point to your eyes\.\)/,""));u.lang="en-US";u.rate=.83;u.pitch=1.05;const voices=speechSynthesis.getVoices();const voice=voices.find(v=>/^en[-_]/i.test(v.lang));if(voice)u.voice=voice;speechSynthesis.speak(u);}catch(e){alert("Không phát được giọng đọc. Giáo viên có thể đọc câu hỏi.");}}
+function setAnswer(a){if(state.reveal||state.phase!=="play"||state.index>=30)return;state.answers[state.index]=a;if(a===QUESTIONS[state.index][2])state.score+=ROUND[Math.floor(state.index/10)][3];state.reveal=true;save();render();}
+root.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b)return;const act=b.dataset.action;
+if(act==="start"){state={phase:"play",index:0,score:0,answers:[],reveal:false,hard:!!document.getElementById("hard")?.checked};save();render();}
+else if(act==="speak")speak();
+else if(act==="choose")setAnswer(Number(b.dataset.id));
+else if(act==="judge")setAnswer(b.dataset.id==="1"?QUESTIONS[state.index][2]:-1);
+else if(act==="next"&&state.reveal){state.index++;state.reveal=false;if(state.index===30)state.phase="finish";save();render();window.scrollTo(0,0);}
+else if(act==="reset"){if(!confirm("Bắt đầu cuộc thi mới? Điểm cao nhất vẫn được giữ."))return;state={phase:"intro",index:0,score:0,answers:[],reveal:false,hard:false};save();render();}});
+window.addEventListener("pagehide",()=>{if("speechSynthesis" in window)speechSynthesis.cancel();});
+load();render();
+})();
+</script></body></html>
