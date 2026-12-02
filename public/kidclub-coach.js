@@ -187,5 +187,34 @@ document.addEventListener("visibilitychange",()=>{
  if(document.visibilityState==="hidden"){clearTimers();stopSpeech();}
  else if(!answered&&index>=0){updateBubble("Con có thể bấm Nghe lại hoặc Cô giải thích nhé!","ready");armIdle();}
 });
-window.KidclubCoach={panel,button,begin,restore,leave,readQuestion,readOption,explain,answeredNow,toggleAuto,isAutoRead:()=>autoRead,hints:HINTS};
+function mount(){
+ const card=document.querySelector(".quiz-card");
+ if(!card){
+  const test=document.querySelector('[data-action="test-voice"]');
+  if(test)test.insertAdjacentHTML("afterend",button());
+  return;
+ }
+ const title=card.querySelector(".question");
+ if(title)title.insertAdjacentHTML("afterend",panel());
+ const listen=card.querySelector('[data-action="speak"]');
+ if(listen){
+  listen.textContent="🔊 Nghe lại";
+  listen.insertAdjacentHTML("afterend",'<button class="btn secondary" data-action="explain">💡 Cô giải thích</button>'+button());
+  listen.closest(".row")?.classList.add("coach-controls");
+ }
+ card.querySelectorAll(".choices .choice").forEach((choice,i)=>{
+  const wrap=document.createElement("div");
+  wrap.className="choice-wrap";
+  choice.replaceWith(wrap);
+  wrap.appendChild(choice);
+  const play=document.createElement("button");
+  play.type="button";play.className="option-audio";
+  play.dataset.action="hear-choice";play.dataset.id=String(i);
+  play.setAttribute("aria-label","Nghe phương án "+String.fromCharCode(65+i));
+  play.textContent="🔊";
+  wrap.appendChild(play);
+ });
+ restore();
+}
+window.KidclubCoach={mount,panel,button,begin,restore,leave,readQuestion,readOption,explain,answeredNow,toggleAuto,isAutoRead:()=>autoRead,hints:HINTS};
 })();
