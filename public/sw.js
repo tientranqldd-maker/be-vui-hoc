@@ -1,6 +1,6 @@
 /* BÉ VUI HỌC — Service Worker. Cache is optional; missing newly deployed files must not break the app. */
-const CACHE='be-vui-hoc-shell-v28-kidclub-20261202';
-const SHELL=['./','./index.html','./english.html','./kidclub-golden-bell.html','./styles.css?v=26','./app.js?v=26','./scene.svg','./teacher.svg','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
+const CACHE='be-vui-hoc-shell-v29-voice-20261202';
+const SHELL=['./','./index.html','./english.html','./kidclub-golden-bell.html','./english-voice.js?v=28','./styles.css?v=26','./app.js?v=26','./scene.svg','./teacher.svg','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 const VOICES='welcome vi0 vi1 vi2 vi3 vi4 vi5 vi6 viDone a cam right retry traceDone math0 math1 math2 math3 math4 math5 mathDone bye'.split(' ').map(x=>`./audio/${x}.mp3?v=25`);
 const responseOK=r=>r&&r.ok;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
