@@ -19,7 +19,7 @@ assert(html.includes('lang="vi"')&&html.includes("kidclub-vietnamese-data.js?v=1
 assert(html.includes("kidclub-effects.js?v=30")&&html.includes("kidclub-vietnamese.css?v=1"));
 assert(sw.includes("'./kidclub-vietnamese.html'")&&sw.includes("'./kidclub-vietnamese-data.js?v=1'")&&sw.includes("'./kidclub-vietnamese.js?v=1'")&&sw.includes("'./kidclub-vietnamese.css?v=1'"));
 assert(home.includes('href="./kidclub-vietnamese.html"')&&english.includes('href="./kidclub-vietnamese.html"'));
-assert(game.includes('answered?q[4]:"🔔"'),"Do not reveal answer illustration until after response");
+assert(game.includes('answered?q[3][q[2]]:"🔔"'),"Do not reveal answer illustration until after response");
 assert(game.includes('if(state.phase!=="play"||state.reveal||!Number.isInteger(n)||n<0||n>2)return;'),"Must prevent double scoring");
 assert(game.includes("11000")&&game.includes("24000"),"Idle prompts must exist");
 assert(game.includes("function explain()")&&game.includes("function readChoice(n)"));
