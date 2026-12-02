@@ -8,7 +8,9 @@ const FAMILY="be-vui-hoc-family-v25";
 const AUTO_STORE="be-vui-hoc-kidclub-vn-auto-v1";
 const app=document.getElementById("app");
 let state={phase:"intro",index:0,score:0,answers:[],reveal:false},active=0,name="Bé",autoRead=true;
-let speaker=null,voiceSeq=0,voiceTimer=null,idleTimers=[],idleStage=0,coachText="",coachMode="ready",hintOpen=false,voiceInfo="";
+let speaker=null,voiceSeq=0,voiceTimer=null,voiceWaitTimer=null,idleTimers=[],idleStage=0,coachText="",coachMode="ready",hintOpen=false,voiceInfo="",selectedVoiceURI="";
+const VOICE_STORE="be-vui-hoc-kidclub-vi-voice-v1";
+try{selectedVoiceURI=localStorage.getItem(VOICE_STORE)||"";}catch(e){}
 try{autoRead=localStorage.getItem(AUTO_STORE)!=="off";}catch(e){}
 function safe(v){return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function child(){
@@ -52,7 +54,7 @@ function intro(){
  '<div class="row"><button class="btn secondary" data-action="test-voice">🔊 Thử giọng tiếng Việt</button>'+
  '<button class="btn secondary coach-auto" data-action="toggle-auto" aria-pressed="'+(autoRead?"true":"false")+'">'+(autoRead?"🎙 Cô tự đọc: Bật":"🔇 Cô tự đọc: Tắt")+'</button>'+
  (window.KidclubEffects?.button()||"")+'</div><p id="voiceStatus" class="small" role="status">'+safe(voiceInfo)+'</p>'+
- '<div class="row"><button class="btn" data-action="start">🔔 BẮT ĐẦU THI</button></div></section>';
+ '<div class="row"><button class="btn" data-action="start">🔔 BẮT ĐẦU THI</button></div>'+voicePicker()+'</section>';
 }
 function coachPanel(){
  return '<div class="coach-panel"><div class="coach-avatar" id="coachAvatar" data-mode="'+safe(coachMode)+'" aria-hidden="true">👩‍🏫</div>'+
@@ -72,7 +74,7 @@ function question(){
  '<button class="btn secondary" data-action="explain">💡 Cô giải thích</button>'+
  '<button class="btn secondary coach-auto" data-action="toggle-auto" aria-pressed="'+(autoRead?"true":"false")+'">'+(autoRead?"🎙 Cô tự đọc: Bật":"🔇 Cô tự đọc: Tắt")+'</button>'+
  (window.KidclubEffects?.button()||"")+'</div><p id="voiceStatus" class="small" role="status" aria-live="polite">'+safe(voiceInfo)+'</p>'+
- '<div class="choices">'+q[1].map((value,n)=>'<div class="choice-wrap">'+
+ voicePicker()+'<div class="choices">'+q[1].map((value,n)=>'<div class="choice-wrap">'+
  '<button class="choice '+(answered?(n===q[2]?"right":n===userAnswer?"wrong":""):"")+'" data-action="choose" data-id="'+n+'" '+(answered?"disabled":"")+'>'+
  '<span class="letter">'+String.fromCharCode(65+n)+'</span><span class="emoji">'+q[3][n]+'</span><span class="word" lang="vi">'+safe(value)+'</span></button>'+
  '<button class="option-audio" data-action="hear-choice" data-id="'+n+'" aria-label="Nghe phương án '+String.fromCharCode(65+n)+'" type="button">🔊</button></div>').join("")+'</div>'+
@@ -109,62 +111,119 @@ function coach(msg,mode){
 }
 function voices(){
  if(!window.speechSynthesis)return [];
- try{return (window.speechSynthesis.getVoices()||[]).filter(v=>/^vi([-_]|$)/i.test(v.lang)).sort((a,b)=>
-  Number(/ho[aà]i.?my|female|microsoft an\b|linh/i.test(b.name))-Number(/ho[aà]i.?my|female|microsoft an\b|linh/i.test(a.name))||
-  Number(b.lang==="vi-VN")-Number(a.lang==="vi-VN"));}
- catch(e){return [];}
+ try{
+  return (window.speechSynthesis.getVoices()||[]).filter(v=>/^vi([-_]|$)/i.test(v.lang))
+   .sort((a,b)=>Number(/ho[aà]i.?my|female|microsoft an\b|linh/i.test(b.name))-Number(/ho[aà]i.?my|female|microsoft an\b|linh/i.test(a.name))||String(a.name).localeCompare(String(b.name)));
+ }catch(e){return [];}
+}
+function selectedVoice(){
+ const available=voices();
+ return available.find(v=>v.voiceURI===selectedVoiceURI)||available[0]||null;
+}
+function voicePicker(){
+ const list=voices();
+ return '<details class="voice-settings"><summary>🎤 Kiểm tra / chọn giọng tiếng Việt</summary>'+
+ (list.length?'<label for="voiceSelection">Chọn giọng đọc</label><select id="voiceSelection" aria-label="Chọn giọng đọc tiếng Việt">'+
+ list.map(v=>'<option value="'+safe(v.voiceURI)+'" '+(selectedVoice()?.voiceURI===v.voiceURI?'selected':'')+'>'+safe(v.name)+' ('+safe(v.lang)+')</option>').join('')+'</select>':
+ '<p class="small">Chưa tìm thấy giọng tiếng Việt. Đợi Chrome tải danh sách giọng, hoặc thử nút bên dưới. Nếu giọng mặc định đọc sai, hãy dừng và dùng thiết bị có giọng Việt.</p>'+
+ '<button class="btn secondary" data-action="try-default-vi" type="button">🔊 Thử giọng Việt mặc định</button>')+
+ '<div class="row"><button type="button" class="btn secondary" data-action="test-voice">🔊 Thử giọng đã chọn</button><button type="button" class="btn secondary" data-action="stop-voice">⏹ Dừng đọc</button></div></details>';
+}
+function refreshVoicePicker(){
+ const old=document.querySelector(".voice-settings");
+ if(!old)return;
+ const isOpen=old.open;
+ old.outerHTML=voicePicker();
+ const current=document.querySelector(".voice-settings");
+ if(current)current.open=isOpen;
 }
 function voiceCheck(){
- if(!window.speechSynthesis){status("⚠️ Trình duyệt chưa hỗ trợ giọng đọc.");return;}
- const list=voices();
- status(list.length?'✅ Giọng tiếng Việt: '+list[0].name+'.':
- '⚠️ Chrome chưa có giọng tiếng Việt. Câu hỏi và gợi ý vẫn hiển thị; ba mẹ có thể đọc cùng bé.');
+ if(!window.speechSynthesis){status("⚠️ Chrome không hỗ trợ đọc văn bản trên thiết bị này.");return;}
+ const available=voices();
+ status(available.length?'✅ Có '+available.length+' giọng tiếng Việt; đang chọn '+selectedVoice().name+'.':
+ '⚠️ Chưa tìm thấy giọng tiếng Việt trên Chrome. Bấm “Kiểm tra / chọn giọng” để thử hoặc xem hướng dẫn.');
+ refreshVoicePicker();
 }
 function clearVoice(){
  voiceSeq++;
  if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null;}
+ if(voiceWaitTimer!==null){clearTimeout(voiceWaitTimer);voiceWaitTimer=null;}
  speaker=null;
  try{window.speechSynthesis?.cancel();}catch(e){}
 }
-function speak(text,onEnd){
+function speak(text,onEnd,allowBrowserDefault=false){
  clearVoice();
  const synth=window.speechSynthesis;
- if(!synth||typeof SpeechSynthesisUtterance==="undefined"){voiceCheck();if(onEnd)onEnd();return false;}
- const voice=voices()[0];
- if(!voice){
-  status("⚠️ Không có giọng tiếng Việt trên máy. Con có thể đọc cùng ba mẹ nhé!");
-  if(onEnd)onEnd();
-  return false;
+ if(!synth||typeof SpeechSynthesisUtterance==="undefined"){
+  status("⚠️ Thiết bị không có công cụ đọc văn bản.");if(onEnd)onEnd();return false;
  }
  const token=voiceSeq;
- try{
-  const u=new SpeechSynthesisUtterance(String(text||""));
-  speaker=u;u.voice=voice;u.lang=voice.lang;u.rate=.89;u.pitch=1;u.volume=1;
-  u.onstart=()=>{
-   if(token!==voiceSeq||speaker!==u)return;
-   if(voiceTimer!==null)clearTimeout(voiceTimer);
-   status("🔊 Cô đang đọc bằng "+voice.name+"…");coach(coachText||"👂 Con nghe thật kỹ nhé!","talk");
-   voiceTimer=setTimeout(()=>{if(token!==voiceSeq||speaker!==u)return;clearVoice();status("⚠️ Giọng đọc bị đứng. Con bấm Nghe lại nhé!");if(onEnd)onEnd();},Math.max(22000,Math.min(45000,text.length*360)));
-  };
-  const done=()=>{
-   if(token!==voiceSeq||speaker!==u)return;
-   if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null;}
-   speaker=null;status("🔁 Con có thể nghe lại nhé!");
-   if(onEnd)onEnd();
-  };
-  u.onend=done;
-  u.onerror=e=>{
-   if(token!==voiceSeq||speaker!==u)return;
-   if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null;}
-   speaker=null;
-   if(e.error!=="canceled"&&e.error!=="interrupted")status("⚠️ Chưa đọc được tiếng Việt ("+(e.error||"lỗi thiết bị")+").");
-   if(onEnd)onEnd();
-  };
-  status("⏳ Đang mở giọng tiếng Việt…");
-  synth.speak(u);
-  voiceTimer=setTimeout(()=>{if(token!==voiceSeq||speaker!==u)return;clearVoice();status("⚠️ Chrome chưa bắt đầu đọc. Con bấm lại nhé!");if(onEnd)onEnd();},9500);
-  return true;
- }catch(e){status("⚠️ Không mở được giọng đọc.");if(onEnd)onEnd();return false;}
+ const normalizedText=String(text||"").trim();
+ if(!normalizedText){status("⚠️ Chưa có nội dung để đọc.");if(onEnd)onEnd();return false;}
+ function reportFailure(message){
+  if(token!==voiceSeq)return;
+  status(message);
+  if(onEnd)onEnd();
+ }
+ function beginSpeech(afterWait){
+  if(token!==voiceSeq)return false;
+  const chosen=selectedVoice();
+  if(!chosen&&!allowBrowserDefault){
+   // Chrome may enumerate voices asynchronously. Give it one bounded opportunity.
+   let all=[];
+   try{all=synth.getVoices()||[];}catch(e){}
+   if(!afterWait&&all.length===0){
+    status("⏳ Đang chờ Chrome tải giọng tiếng Việt…");
+    voiceWaitTimer=setTimeout(()=>{voiceWaitTimer=null;beginSpeech(true);},1300);
+    return true;
+   }
+   reportFailure("⚠️ Không tìm thấy giọng tiếng Việt. Mở “Kiểm tra / chọn giọng” để xem các lựa chọn.");
+   return false;
+  }
+  try{
+   const utterance=new SpeechSynthesisUtterance(normalizedText);
+   speaker=utterance;
+   utterance.lang=chosen?.lang||"vi-VN";
+   if(chosen)utterance.voice=chosen;
+   utterance.rate=.88;utterance.pitch=1;utterance.volume=1;
+   const name=chosen?.name||"giọng vi-VN mặc định";
+   utterance.onstart=()=>{
+    if(token!==voiceSeq||speaker!==utterance)return;
+    if(voiceTimer!==null)clearTimeout(voiceTimer);
+    status("🔊 Đang đọc bằng "+name+"…");
+    coach(coachText||"👂 Con nghe thật kỹ nhé!","talk");
+    voiceTimer=setTimeout(()=>{
+     if(token!==voiceSeq||speaker!==utterance)return;
+     clearVoice();status("⚠️ Giọng đọc bị ngắt giữa câu. Hãy bấm Nghe lại hoặc chọn giọng khác.");
+     if(onEnd)onEnd();
+    },Math.max(22000,Math.min(50000,normalizedText.length*380)));
+   };
+   utterance.onend=()=>{
+    if(token!==voiceSeq||speaker!==utterance)return;
+    if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null;}
+    speaker=null;status("✅ Đã đọc xong; con có thể nghe lại.");
+    if(onEnd)onEnd();
+   };
+   utterance.onerror=e=>{
+    if(token!==voiceSeq||speaker!==utterance)return;
+    if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null;}
+    speaker=null;
+    if(e.error==="canceled"||e.error==="interrupted")return;
+    reportFailure("⚠️ Giọng "+name+" gặp lỗi "+(e.error||"phát âm thanh")+". Hãy chọn giọng khác hoặc kiểm tra âm lượng.");
+   };
+   status("⏳ Đang chuẩn bị giọng "+name+"…");
+   synth.speak(utterance);
+   voiceTimer=setTimeout(()=>{
+    if(token!==voiceSeq||speaker!==utterance)return;
+    clearVoice();status("⚠️ Chrome không bắt đầu đọc. Hãy bấm lại hoặc đổi giọng trong phần cài đặt.");
+    if(onEnd)onEnd();
+   },10000);
+   return true;
+  }catch(e){
+   speaker=null;reportFailure("⚠️ Không khởi động được giọng đọc trên Chrome.");return false;
+  }
+ }
+ return beginSpeech(false);
 }
 function clearIdle(){idleTimers.forEach(clearTimeout);idleTimers=[];}
 function scheduleIdle(){
@@ -266,11 +325,20 @@ app.addEventListener("click",e=>{
  else if(action==="next")next();
  else if(action==="restart")restart();
  else if(action==="test-voice")speak("Xin chào! Cô và con cùng thi Rung chuông vàng nhé!");
+ else if(action==="try-default-vi")speak("Xin chào! Cô đang thử giọng tiếng Việt của trình duyệt.",null,true);
+ else if(action==="stop-voice"){clearVoice();status("Đã dừng đọc.");}
  else if(action==="toggle-sound"){window.KidclubEffects?.toggle();render();if(state.phase==="intro")voiceCheck();}
  else if(action==="toggle-auto"){
   autoRead=!autoRead;try{localStorage.setItem(AUTO_STORE,autoRead?"on":"off");}catch(e){}
   if(!autoRead)clearVoice();
   render();if(state.phase==="intro")voiceCheck();
+ }
+});
+app.addEventListener("change",e=>{
+ if(e.target?.id==="voiceSelection"){
+  selectedVoiceURI=String(e.target.value||"");
+  try{localStorage.setItem(VOICE_STORE,selectedVoiceURI);}catch(e){}
+  clearVoice();voiceCheck();
  }
 });
 document.addEventListener("visibilitychange",()=>{
@@ -280,6 +348,7 @@ document.addEventListener("visibilitychange",()=>{
 window.addEventListener("pagehide",()=>{clearIdle();clearVoice();window.KidclubEffects?.stop();});
 if("speechSynthesis" in window)window.speechSynthesis.addEventListener?.("voiceschanged",()=>{
  if(state.phase==="intro"||!speaker)voiceCheck();
+
 });
 if(QUESTIONS.length!==20||QUESTIONS.some(q=>q.length!==6||q[1].length!==3||q[3].length!==3))throw Error("Bộ 20 câu Kidclub tiếng Việt chưa hợp lệ");
 load();render();voiceCheck();
