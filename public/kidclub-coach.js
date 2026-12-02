@@ -62,6 +62,31 @@ function setHint(text){
 function button(){
  return '<button class="btn secondary coach-auto" data-action="toggle-autoread" aria-pressed="'+(autoRead?"true":"false")+'">'+(autoRead?"🔊 Cô tự đọc: Bật":"🔇 Cô tự đọc: Tắt")+'</button>';
 }
+
+function speedControls(){
+ const engine=window.BeEnglishVoice;
+ if(!engine||!engine.getSpeedOptions)return '';
+ const current=engine.getSpeedMode();
+ return '<div class="reading-speed" role="group" aria-label="Tốc độ đọc tiếng Anh">'+
+   '<span class="speed-caption">🎧 Tốc độ cô đọc:</span>'+
+   engine.getSpeedOptions().map(option=>
+    '<button type="button" class="speed-choice'+(option.value===current?' selected':'')+
+    '" data-action="reading-speed" data-speed="'+option.value+
+    '" aria-pressed="'+(option.value===current?'true':'false')+'">'+
+    (option.value==='very-slow'?'🐌 ':option.value==='slow'?'🐢 ':'🌼 ')+option.label+'</button>'
+   ).join('')+'</div>';
+}
+function changeSpeed(value){
+ const engine=window.BeEnglishVoice;
+ if(!engine?.setSpeedMode?.(value))return false;
+ const mode=engine.getSpeedMode();
+ document.querySelectorAll('[data-action="reading-speed"]').forEach(button=>{
+  const selected=button.dataset.speed===mode;
+  button.classList.toggle('selected',selected);
+  button.setAttribute('aria-pressed',selected?'true':'false');
+ });
+ return true;
+}
 function panel(){
  return '<div class="coach-panel"><div class="coach-avatar" id="coachAvatar" data-mode="ready" aria-hidden="true">👩‍🏫</div><div class="coach-dialogue"><div class="coach-name">Cô giáo Kidclub</div><p class="coach-bubble" id="coachBubble" data-mode="ready" role="status" aria-live="polite">Con nhìn các hình và chọn câu trả lời nhé!</p><p class="coach-hint" id="coachHint" role="status" hidden></p></div></div>';
 }
@@ -100,7 +125,7 @@ function english(text,showStatus){
   if(showStatus)updateBubble("Cô chưa đọc được tiếng Anh. Nhờ ba mẹ đọc giúp con nhé.","help");
   armIdle();return false;
  }
- return engine.speak(text,{rate:.84,onState:s=>{
+ return engine.speak(text,{purpose:'question',onState:s=>{
   if(answered||document.visibilityState==="hidden")return;
   if(showStatus){
    if(s.state==="loading")updateBubble("🔊 Cô đang chuẩn bị đọc câu hỏi…","talk");
@@ -132,7 +157,7 @@ function readOption(i,word){
  updateBubble("🔊 Cô đang đọc phương án "+String.fromCharCode(65+i)+". Chỉ nghe thôi, chưa chọn đâu nhé!","talk");
  const engine=window.BeEnglishVoice;
  if(!engine){updateBubble("Chrome chưa có giọng tiếng Anh để nghe phương án này.","help");armIdle();return}
- engine.speak(String(word),{rate:.79,onState:s=>{
+ engine.speak(String(word),{purpose:'option',onState:s=>{
   if(answered)return;
   if(s.state==="ended"){updateBubble("Con muốn chọn hình nào? Cô chờ nhé!","ready");armIdle();}
   if(s.state==="error"){updateBubble("Không phát được từ này. Con vẫn chọn bằng hình được nhé!","help");armIdle();}
@@ -173,7 +198,7 @@ function answeredNow(correct){
   schedule(()=>{
    if(token!==session||document.visibilityState==="hidden")return;
    const phrase=correct?PRAISE[index%PRAISE.length]:"Good try! Let's keep learning!";
-   window.BeEnglishVoice?.speak(phrase,{rate:.9});
+   window.BeEnglishVoice?.speak(phrase,{purpose:'praise'});
   },1450);
  }
 }
@@ -191,7 +216,10 @@ function mount(){
  const card=document.querySelector(".quiz-card");
  if(!card){
   const test=document.querySelector('[data-action="test-voice"]');
-  if(test)test.insertAdjacentHTML("afterend",button());
+  if(test){
+   test.insertAdjacentHTML("afterend",button());
+   test.closest(".row")?.insertAdjacentHTML("afterend",speedControls());
+  }
   return;
  }
  const title=card.querySelector(".question");
@@ -200,7 +228,9 @@ function mount(){
  if(listen){
   listen.textContent="🔊 Nghe lại";
   listen.insertAdjacentHTML("afterend",'<button class="btn secondary" data-action="explain">💡 Cô giải thích</button>'+button());
-  listen.closest(".row")?.classList.add("coach-controls");
+  const controls=listen.closest(".row");
+  controls?.classList.add("coach-controls");
+  controls?.insertAdjacentHTML("afterend",speedControls());
  }
  card.querySelectorAll(".choices .choice").forEach((choice,i)=>{
   const wrap=document.createElement("div");
@@ -216,5 +246,5 @@ function mount(){
  });
  restore();
 }
-window.KidclubCoach={mount,panel,button,begin,restore,leave,readQuestion,readOption,explain,answeredNow,toggleAuto,isAutoRead:()=>autoRead,hints:HINTS};
+window.KidclubCoach={mount,panel,button,speedControls,changeSpeed,begin,restore,leave,readQuestion,readOption,explain,answeredNow,toggleAuto,isAutoRead:()=>autoRead,hints:HINTS};
 })();
