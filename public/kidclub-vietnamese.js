@@ -126,9 +126,9 @@ function allBrowserVoices(){
 }
 function voiceReport(){
  const list=allBrowserVoices(),vietnamese=voices();
- return 'Bé Vui Học - Kiểm tra giọng đọc Chrome\\n'+
- 'Tổng số giọng: '+list.length+'; giọng tiếng Việt: '+vietnamese.length+'\\n'+
- (list.length?list.map(v=>v.name+' | '+v.lang+' | '+(v.localService?'cục bộ':'dịch vụ trình duyệt')).join('\\n'):'Chrome chưa cung cấp danh sách giọng nào.');
+ return 'Bé Vui Học - Kiểm tra giọng đọc Chrome\n'+
+ 'Tổng số giọng: '+list.length+'; giọng tiếng Việt: '+vietnamese.length+'\n'+
+ (list.length?list.map(v=>v.name+' | '+v.lang+' | '+(v.localService?'cục bộ':'dịch vụ trình duyệt')).join('\n'):'Chrome chưa cung cấp danh sách giọng nào.');
 }
 function voicePicker(){
  const list=voices(),all=allBrowserVoices();
