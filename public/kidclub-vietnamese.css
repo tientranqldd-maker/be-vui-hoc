@@ -1,0 +1,66 @@
+/* Kidclub Vietnamese uses the same design language as English Golden Bell. */
+:root{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#43315f;background:#fff4dc;color-scheme:only light}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(155deg,#fff3d0,#e6f9ff 55%,#f7eaff);min-height:100vh}
+button,a{font:inherit}button{cursor:pointer;border:0}button:focus-visible,a:focus-visible{outline:4px solid #247ac9;outline-offset:3px}button:disabled{cursor:default;opacity:.65}
+#app{max-width:900px;margin:auto;padding:14px 16px 40px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+a.back{text-decoration:none;color:#46335e;background:white;border:2px solid #ece2eb;border-radius:16px;padding:12px 16px;font-weight:850}
+.kid{background:#fff;border-radius:18px;padding:10px 12px;font-weight:850;border:2px solid #e7daed}
+.card{background:#fff;border:5px solid #fff;border-radius:30px;padding:clamp(20px,5vw,38px);box-shadow:0 9px 0 #e5d8d2,0 20px 32px #6a568524;text-align:center}
+h1{font-size:clamp(29px,6vw,48px);margin:8px 0}h2{font-size:clamp(24px,5vw,33px);margin:8px 0}p{line-height:1.55}
+.art{font-size:clamp(75px,18vw,125px);margin:10px auto;line-height:1.3}
+.small{font-size:14px;color:#786a88}.lead{font-size:18px;font-weight:700}
+.pill{display:inline-block;border-radius:24px;background:#ffebad;color:#805313;padding:8px 15px;font-weight:900}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.btn{background:#7754ce;color:white;border-radius:18px;min-height:58px;padding:13px 23px;font-size:20px;font-weight:900;box-shadow:0 5px 0 #50348d}
+.btn.secondary{background:#e7f5ff;color:#275d83;box-shadow:none;border:2px solid #b9dcea;font-size:17px}
+.btn.warn{background:#fff0dd;color:#8d4c22;box-shadow:none;border:2px solid #f4c7aa;font-size:17px}
+.rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:22px 0}
+.round{padding:17px 9px;border:2px solid #eadbeb;border-radius:20px;background:#fffaf3}
+.round strong{display:block;font-size:18px}.round span{font-size:37px}.round small{display:block;color:#746781;margin-top:5px}
+.stats{display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:900;flex-wrap:wrap;margin-bottom:12px}
+.meter{height:13px;border-radius:14px;background:#e6dfec;overflow:hidden;margin:10px 0 18px}.meter i{display:block;height:100%;background:#74bc94;transition:width .2s}
+.question{font-weight:950;font-size:clamp(24px,5vw,35px);line-height:1.3;margin:12px 0 20px}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:22px auto;max-width:800px}
+.choice{min-height:146px;background:#f3edff;color:#443269;border:4px solid #e2d3fc;border-radius:25px;font-weight:950;padding:12px 8px;display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;font-size:clamp(17px,3vw,22px)}
+.choice .emoji{font-size:clamp(36px,8vw,66px);line-height:1.15}
+.choice.right{border-color:#36ad71;background:#def8e8}.choice.wrong{border-color:#e6a2a2;background:#fff0f0}
+.choice:disabled{opacity:1}.letter{background:white;border-radius:12px;padding:3px 10px;font-size:16px}
+.feedback{font-size:20px;font-weight:900;min-height:37px;color:#2b8859}.feedback.bad{color:#b56835}
+.toggle{display:inline-flex;gap:8px;align-items:center;font-weight:800;background:#f7f1ff;border-radius:15px;padding:10px 13px;margin:10px 0}
+details{margin-top:18px;text-align:left;border:2px solid #eee0f2;border-radius:15px;padding:12px 15px}
+.summary{font-size:clamp(20px,4vw,27px);font-weight:900}.result{font-size:clamp(36px,8vw,60px);color:#6946bd;font-weight:1000;margin:8px}
+@media(max-width:550px){.choices{grid-template-columns:1fr;gap:9px}.choice{min-height:78px;flex-direction:row;justify-content:flex-start;padding:9px 15px;text-align:left}.choice .emoji{font-size:43px}.rounds{gap:5px}.round{padding:10px 3px}.round strong{font-size:14px}.round span{font-size:28px}.round small{font-size:11px}.kid{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}.quiz-card,.art-revealed,.confetti span{animation:none!important}.confetti{display:none}}
+.quiz-card{position:relative;isolation:isolate;overflow:hidden}
+.quiz-card>:not(.confetti){position:relative;z-index:1}
+.quiz-art{display:grid;place-items:center;margin:12px auto 18px;min-height:122px;width:148px;border-radius:50%}
+.art-hidden{background:linear-gradient(140deg,#fff1b9,#e9dcff);font-size:80px}
+.art-revealed{background:#e7f8ed;animation:pop-answer .45s ease-out}
+.quiz-card.is-correct{border-color:#bcebd1}
+.quiz-card.is-wrong{animation:gentle-wiggle .38s ease-out;border-color:#ffefd8}
+.confetti{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.confetti span{position:absolute;left:50%;top:37%;font-size:clamp(24px,5vw,39px);animation:confetti-fly 1.35s ease-out var(--delay) both}
+.sound-toggle{font-size:14px!important;min-height:44px!important;padding:8px 14px!important}
+@keyframes pop-answer{0%{transform:scale(.72);opacity:.5}65%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes gentle-wiggle{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@keyframes confetti-fly{0%{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(0)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--rot))}}
+
+/* Vietnamese tournament: two familiar sections, accessible large text. */
+.intro-languages{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:12px 0 14px}
+.intro-languages a{text-decoration:none;color:#624488;background:#f7edff;border:2px solid #ead8ff;border-radius:18px;font-size:16px;font-weight:900;padding:12px 17px}
+.intro-languages a[aria-current="page"]{background:#d9f2e5;border-color:#a5d9be;color:#296d50}
+.choice{min-height:162px}
+.choice .word{font-size:clamp(15px,2.6vw,19px);line-height:1.36;overflow-wrap:anywhere}
+.quiz-card{position:relative}
+.quiz-art.art-hidden{width:88px;min-height:72px;font-size:48px;margin:4px auto 7px}
+.quiz-art.art-revealed{width:104px;min-height:80px;font-size:54px;margin:7px auto 9px}
+.quiz-card .coach-panel{margin:7px auto 11px;padding:10px 15px}
+.quiz-card .coach-avatar{font-size:55px}
+.quiz-card .coach-controls{gap:8px}
+.choices .choice-wrap{min-width:0}
+.choices .choice-wrap .choice{padding-top:19px;padding-right:14px;padding-left:14px}
+.choices .choice-wrap .option-audio{right:8px;top:8px}
+.quiz-card .feedback{font-size:18px;margin:12px auto}
+#voiceStatus{min-height:18px}
+@media(max-width:550px){.choices .choice-wrap .choice{padding:11px 64px 11px 12px;min-height:90px}.choice .word{font-size:16px}.quiz-card .coach-avatar{font-size:46px}.intro-languages a{font-size:14px;padding:10px 12px}}
