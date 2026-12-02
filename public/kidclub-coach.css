@@ -24,3 +24,11 @@
 @keyframes choice-invite{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @media(max-width:550px){.coach-panel{padding:11px;gap:10px}.coach-avatar{font-size:50px}.coach-controls .btn{font-size:15px;min-height:48px;padding:9px 12px}.option-audio{right:9px;top:calc(50% - 22px)}.choice{padding-right:62px!important}.coach-bubble{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.coach-avatar,.choices.attention .choice-wrap{animation:none!important}}
+
+/* Keep all three answer cards within view on common laptop screens. */
+.quiz-card .quiz-art.art-hidden{width:94px;min-height:76px;font-size:50px;margin:5px auto 9px}
+.quiz-card .quiz-art.art-revealed{width:100px;min-height:80px;font-size:58px;margin:7px auto 10px}
+.quiz-card .coach-panel{margin:7px auto 11px;padding:10px 15px}
+.quiz-card .coach-avatar{font-size:55px}
+.quiz-card .coach-controls{margin-top:2px}
+@media(max-width:550px){.quiz-card .quiz-art.art-hidden{width:75px;min-height:63px;font-size:44px}.quiz-card .coach-avatar{font-size:45px}}
