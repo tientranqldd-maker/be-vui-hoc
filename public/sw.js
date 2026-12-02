@@ -1,6 +1,6 @@
 /* BÉ VUI HỌC — Service Worker. Cache is optional; missing newly deployed files must not break the app. */
-const CACHE='be-vui-hoc-shell-v31-coach-20261202';
-const SHELL=['./','./index.html','./english.html','./kidclub-golden-bell.html','./english-voice.js?v=28','./kidclub-effects.js?v=30','./kidclub-coach.js?v=31','./kidclub-coach.css?v=31','./styles.css?v=26','./app.js?v=26','./scene.svg','./teacher.svg','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
+const CACHE='be-vui-hoc-shell-v32-kidclub-vietnamese-20261202';
+const SHELL=['./','./index.html','./english.html','./kidclub-golden-bell.html','./kidclub-vietnamese.html','./kidclub-vietnamese.js?v=1','./kidclub-vietnamese-data.js?v=1','./kidclub-vietnamese.css?v=1','./english-voice.js?v=28','./kidclub-effects.js?v=30','./kidclub-coach.js?v=31','./kidclub-coach.css?v=31','./styles.css?v=26','./app.js?v=26','./scene.svg','./teacher.svg','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 const VOICES='welcome vi0 vi1 vi2 vi3 vi4 vi5 vi6 viDone a cam right retry traceDone math0 math1 math2 math3 math4 math5 mathDone bye'.split(' ').map(x=>`./audio/${x}.mp3?v=25`);
 const responseOK=r=>r&&r.ok;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
