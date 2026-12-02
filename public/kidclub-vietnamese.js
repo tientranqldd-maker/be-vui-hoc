@@ -66,7 +66,7 @@ function question(){
  return head()+'<div class="stats"><span>'+r[1]+' Phần '+(roundIndex+1)+': '+r[0]+'</span><span>⭐ '+state.score+' điểm</span><span>Câu '+(i+1)+'/20</span></div>'+
  '<div class="meter" aria-label="Tiến độ"><i style="width:'+((i+1)/20*100)+'%"></i></div>'+
  '<section class="card quiz-card '+(answered?(correct?"is-correct":"is-wrong"):"")+'"><div class="pill">Câu hỏi '+(i+1)+'</div>'+
- '<div class="art quiz-art '+(answered?"art-revealed":"art-hidden")+'" aria-hidden="true">'+(answered?q[4]:"🔔")+'</div>'+
+ '<div class="art quiz-art '+(answered?"art-revealed":"art-hidden")+'" aria-hidden="true">'+(answered?q[3][q[2]]:"🔔")+'</div>'+
  '<div class="question" lang="vi">'+safe(q[0])+'</div>'+coachPanel()+
  '<div class="row coach-controls"><button class="btn secondary" data-action="listen">🔊 Nghe lại</button>'+
  '<button class="btn secondary" data-action="explain">💡 Cô giải thích</button>'+
