@@ -109,135 +109,58 @@ function coach(msg,mode){
  const avatar=document.getElementById("coachAvatar");
  if(avatar)avatar.dataset.mode=coachMode;
 }
-function voices(){
- if(!window.speechSynthesis)return [];
- try{
-  return (window.speechSynthesis.getVoices()||[]).filter(v=>/^vi([-_]|$)/i.test(v.lang))
-   .sort((a,b)=>Number(/ho[aà]i.?my|female|microsoft an\b|linh/i.test(b.name))-Number(/ho[aà]i.?my|female|microsoft an\b|linh/i.test(a.name))||String(a.name).localeCompare(String(b.name)));
- }catch(e){return [];}
-}
-function selectedVoice(){
- const available=voices();
- return available.find(v=>v.voiceURI===selectedVoiceURI)||available[0]||null;
-}
-function allBrowserVoices(){
- if(!window.speechSynthesis)return [];
- try{return window.speechSynthesis.getVoices()||[];}catch(e){return [];}
-}
-function voiceReport(){
- const list=allBrowserVoices(),vietnamese=voices();
- return 'Bé Vui Học - Kiểm tra giọng đọc Chrome\n'+
- 'Tổng số giọng: '+list.length+'; giọng tiếng Việt: '+vietnamese.length+'\n'+
- (list.length?list.map(v=>v.name+' | '+v.lang+' | '+(v.localService?'cục bộ':'dịch vụ trình duyệt')).join('\n'):'Chrome chưa cung cấp danh sách giọng nào.');
-}
+function engine(){return window.BVHViTTS||null;}
 function voicePicker(){
- const list=voices(),all=allBrowserVoices();
- return '<details class="voice-settings"><summary>🎤 Kiểm tra / chọn giọng tiếng Việt</summary>'+
- '<p class="small">Chrome tìm thấy <strong>'+all.length+'</strong> giọng, trong đó có <strong>'+list.length+'</strong> giọng tiếng Việt.</p>'+
- (list.length?'<label for="voiceSelection">Chọn giọng đọc tiếng Việt thực sự</label><select id="voiceSelection" aria-label="Chọn giọng đọc tiếng Việt">'+
- list.map(v=>'<option value="'+safe(v.voiceURI)+'" '+(selectedVoice()?.voiceURI===v.voiceURI?'selected':'')+'>'+safe(v.name)+' ('+safe(v.lang)+')</option>').join('')+'</select>':
- '<p class="small">⚠️ Không tìm thấy giọng vi-VN. Máy Windows X-Lite có thể đã bỏ thành phần Speech. Nhấn Windows + Ctrl + N → Thêm giọng nói cũ → Quản lý giọng nói → Thêm giọng nói → Vietnamese, rồi đóng và mở lại Chrome. Nếu Windows X-Lite không có các mục này, cần phục hồi thành phần giọng nói của hệ điều hành.</p>'+
- '<p class="small">Không dùng giọng Anh mặc định để đọc tiếng Việt vì sẽ sai dấu và phát âm.</p>')+
- '<div class="row"><button type="button" class="btn secondary" data-action="refresh-voices">🔄 Kiểm tra lại</button>'+
- '<button type="button" class="btn secondary" data-action="copy-voice-report">📋 Sao chép danh sách giọng</button>'+
- (list.length?'<button type="button" class="btn secondary" data-action="test-voice">🔊 Thử giọng đã chọn</button>':'')+
+ const e=engine(),settings=e?.settings(),report=e?.getStatus();
+ if(!e)return '<p class="small" role="status">⚠️ Không tải được TinyVoca-Vi. Vui lòng tải lại trang.</p>';
+ return '<details class="voice-settings"><summary>🎙 Giọng cô giáo TinyVoca-Vi (không cần giọng Windows)</summary>'+
+ '<p class="small">AI tạo tiếng Việt trực tiếp trên thiết bị. Lần đầu tải mô hình ONNX khoảng 14 MB; các lần sau sử dụng cache. Không tạo MP3.</p>'+
+ '<label for="voiceSelection">Giọng đọc</label><select id="voiceSelection">'+
+ settings.voices.map(v=>'<option value="'+v.id+'" '+(v.id===settings.voiceId?'selected':'')+'>'+safe(v.name)+'</option>').join('')+
+ '</select><label for="voiceSpeed">Tốc độ đọc</label><select id="voiceSpeed">'+
+ settings.rates.map(v=>'<option value="'+v.value+'" '+(v.value===settings.speed?'selected':'')+'>'+safe(v.label)+'</option>').join('')+
+ '</select><p class="small" role="status">'+safe(report?.state==="ready"?'✅ Giọng đọc đã sẵn sàng.':report?.state==="loading"?'⏳ Đang tải và khởi tạo giọng AI…':report?.state==="error"?'⚠️ '+report.error:'Chưa tải giọng AI; bấm thử giọng để tải.')+'</p>'+
+ '<div class="row"><button type="button" class="btn secondary" data-action="preload-voice">📥 Tải / thử khởi tạo giọng</button>'+
+ '<button type="button" class="btn secondary" data-action="test-voice">🔊 Nghe thử giọng nữ</button>'+
  '<button type="button" class="btn secondary" data-action="stop-voice">⏹ Dừng đọc</button></div></details>';
 }
 function refreshVoicePicker(){
  const old=document.querySelector(".voice-settings");
  if(!old)return;
- const isOpen=old.open;
+ const opened=old.open;
  old.outerHTML=voicePicker();
- const current=document.querySelector(".voice-settings");
- if(current)current.open=isOpen;
+ const next=document.querySelector(".voice-settings");
+ if(next)next.open=opened;
 }
 function voiceCheck(){
- if(!window.speechSynthesis){status("⚠️ Chrome không hỗ trợ đọc văn bản trên thiết bị này.");return;}
- const available=voices();
- status(available.length?'✅ Có '+available.length+' giọng tiếng Việt; đang chọn '+selectedVoice().name+'.':
- '⚠️ Chưa tìm thấy giọng tiếng Việt trên Chrome. Bấm “Kiểm tra / chọn giọng” để thử hoặc xem hướng dẫn.');
+ const e=engine();if(!e){status("⚠️ Chưa tải được bộ TTS độc lập.");return;}
+ const report=e.getStatus();
+ status(report.state==="ready"?"✅ Bộ giọng nữ TinyVoca-Vi sẵn sàng, không phụ thuộc Windows.":report.state==="loading"?"⏳ Đang tải / khởi tạo model…":report.state==="error"?"⚠️ "+report.error:"🎙 Giọng AI chưa tải. Bấm thử giọng để khởi tạo.");
  refreshVoicePicker();
 }
 function clearVoice(){
  voiceSeq++;
  if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null;}
  if(voiceWaitTimer!==null){clearTimeout(voiceWaitTimer);voiceWaitTimer=null;}
- speaker=null;
- try{window.speechSynthesis?.cancel();}catch(e){}
+ engine()?.stop();
 }
 function speak(text,onEnd){
  clearVoice();
- const synth=window.speechSynthesis;
- if(!synth||typeof SpeechSynthesisUtterance==="undefined"){
-  status("⚠️ Thiết bị không có công cụ đọc văn bản.");if(onEnd)onEnd();return false;
- }
- const token=voiceSeq;
- const normalizedText=String(text||"").trim();
- if(!normalizedText){status("⚠️ Chưa có nội dung để đọc.");if(onEnd)onEnd();return false;}
- function reportFailure(message){
-  if(token!==voiceSeq)return;
-  status(message);
-  if(onEnd)onEnd();
- }
- function beginSpeech(afterWait){
-  if(token!==voiceSeq)return false;
-  const chosen=selectedVoice();
-  if(!chosen){
-   // Chrome may enumerate voices asynchronously. Give it one bounded opportunity.
-   let all=[];
-   try{all=synth.getVoices()||[];}catch(e){}
-   if(!afterWait&&all.length===0){
-    status("⏳ Đang chờ Chrome tải giọng tiếng Việt…");
-    voiceWaitTimer=setTimeout(()=>{voiceWaitTimer=null;beginSpeech(true);},1300);
-    return true;
-   }
-   reportFailure("⚠️ Máy này chưa có giọng tiếng Việt trong Chrome. Mở “Kiểm tra / chọn giọng” để xem hướng dẫn Windows X-Lite.");
-   return false;
+ const e=engine(),token=voiceSeq;
+ if(!e){status("⚠️ Không tải được TinyVoca-Vi.");onEnd?.();return false;}
+ const ok=e.speak(String(text||""),{
+  onState:info=>{
+   if(token!==voiceSeq)return;
+   status(info.message||"");
+   if(info.state==="speaking")coach(coachText||"👂 Con nghe thật kỹ nhé!","talk");
+  },
+  onEnd:()=>{
+   if(token!==voiceSeq)return;
+   if(onEnd)onEnd();
   }
-  try{
-   const utterance=new SpeechSynthesisUtterance(normalizedText);
-   speaker=utterance;
-   utterance.lang=chosen.lang;
-   utterance.voice=chosen;
-   utterance.rate=.88;utterance.pitch=1;utterance.volume=1;
-   const name=chosen.name;
-   utterance.onstart=()=>{
-    if(token!==voiceSeq||speaker!==utterance)return;
-    if(voiceTimer!==null)clearTimeout(voiceTimer);
-    status("🔊 Đang đọc bằng "+name+"…");
-    coach(coachText||"👂 Con nghe thật kỹ nhé!","talk");
-    voiceTimer=setTimeout(()=>{
-     if(token!==voiceSeq||speaker!==utterance)return;
-     clearVoice();status("⚠️ Giọng đọc bị ngắt giữa câu. Hãy bấm Nghe lại hoặc chọn giọng khác.");
-     if(onEnd)onEnd();
-    },Math.max(22000,Math.min(50000,normalizedText.length*380)));
-   };
-   utterance.onend=()=>{
-    if(token!==voiceSeq||speaker!==utterance)return;
-    if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null;}
-    speaker=null;status("✅ Đã đọc xong; con có thể nghe lại.");
-    if(onEnd)onEnd();
-   };
-   utterance.onerror=e=>{
-    if(token!==voiceSeq||speaker!==utterance)return;
-    if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null;}
-    speaker=null;
-    if(e.error==="canceled"||e.error==="interrupted")return;
-    reportFailure("⚠️ Giọng "+name+" gặp lỗi "+(e.error||"phát âm thanh")+". Hãy chọn giọng khác hoặc kiểm tra âm lượng.");
-   };
-   status("⏳ Đang chuẩn bị giọng "+name+"…");
-   synth.speak(utterance);
-   voiceTimer=setTimeout(()=>{
-    if(token!==voiceSeq||speaker!==utterance)return;
-    clearVoice();status("⚠️ Chrome không bắt đầu đọc. Hãy bấm lại hoặc đổi giọng trong phần cài đặt.");
-    if(onEnd)onEnd();
-   },10000);
-   return true;
-  }catch(e){
-   speaker=null;reportFailure("⚠️ Không khởi động được giọng đọc trên Chrome.");return false;
-  }
- }
- return beginSpeech(false);
+ });
+ if(!ok&&token===voiceSeq&&onEnd)onEnd();
+ return !!ok;
 }
 function clearIdle(){idleTimers.forEach(clearTimeout);idleTimers=[];}
 function scheduleIdle(){
@@ -339,14 +262,10 @@ app.addEventListener("click",e=>{
  else if(action==="next")next();
  else if(action==="restart")restart();
  else if(action==="test-voice")speak("Xin chào! Cô và con cùng thi Rung chuông vàng nhé!");
- else if(action==="refresh-voices"){voiceCheck();status(voices().length?"✅ Chrome đã nhận giọng tiếng Việt.":"⚠️ Vẫn chưa có giọng tiếng Việt trong Chrome trên máy này.");}
- else if(action==="copy-voice-report"){
-  const report=voiceReport();
-  try{
-   if(navigator.clipboard?.writeText){
-    navigator.clipboard.writeText(report).then(()=>status("✅ Đã sao chép danh sách giọng.")).catch(()=>window.prompt?.("Sao chép kết quả giọng đọc:",report));
-   }else window.prompt?.("Sao chép kết quả giọng đọc:",report);
-  }catch(e){window.prompt?.("Sao chép kết quả giọng đọc:",report);}
+ else if(action==="preload-voice"){
+  const e=engine();
+  if(!e?.preload())status("⚠️ Không thể khởi tạo giọng AI trên thiết bị này.");
+  else status("⏳ Đang tải mô hình TinyVoca-Vi…");
  }
  else if(action==="stop-voice"){clearVoice();status("Đã dừng đọc.");}
  else if(action==="toggle-sound"){window.KidclubEffects?.toggle();render();if(state.phase==="intro")voiceCheck();}
@@ -358,9 +277,9 @@ app.addEventListener("click",e=>{
 });
 app.addEventListener("change",e=>{
  if(e.target?.id==="voiceSelection"){
-  selectedVoiceURI=String(e.target.value||"");
-  try{localStorage.setItem(VOICE_STORE,selectedVoiceURI);}catch(e){}
-  clearVoice();voiceCheck();
+  engine()?.setVoice(e.target.value);clearVoice();voiceCheck();
+ }else if(e.target?.id==="voiceSpeed"){
+  engine()?.setSpeed(e.target.value);clearVoice();voiceCheck();
  }
 });
 document.addEventListener("visibilitychange",()=>{
@@ -368,9 +287,9 @@ document.addEventListener("visibilitychange",()=>{
  else if(state.phase==="play"&&!state.reveal){coach("Con có thể nghe lại câu hỏi bất cứ lúc nào nhé!","ready");idleStage=0;scheduleIdle();}
 });
 window.addEventListener("pagehide",()=>{clearIdle();clearVoice();window.KidclubEffects?.stop();});
-if("speechSynthesis" in window)window.speechSynthesis.addEventListener?.("voiceschanged",()=>{
- if(state.phase==="intro"||!speaker)voiceCheck();
-
+engine()?.subscribe(info=>{
+ if(info.message)status(info.message);
+ if(info.state==="ready"||info.state==="error")refreshVoicePicker();
 });
 if(QUESTIONS.length!==20||QUESTIONS.some(q=>q.length!==6||q[1].length!==3||q[3].length!==3))throw Error("Bộ 20 câu Kidclub tiếng Việt chưa hợp lệ");
 load();render();voiceCheck();
