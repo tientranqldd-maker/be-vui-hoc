@@ -60,13 +60,13 @@ function setHint(text){
  wrap.textContent=hintShown?text:"";
 }
 function button(){
- return '<button class="btn secondary coach-auto" data-action="toggle-autoread" aria-pressed="'+(autoRead?"true":"false")+'">'+(autoRead?"🎙 Tự đọc: Bật":"🔇 Tự đọc: Tắt")+'</button>';
+ return '<button class="btn secondary coach-auto" data-action="toggle-autoread" aria-pressed="'+(autoRead?"true":"false")+'">'+(autoRead?"🔊 Cô tự đọc: Bật":"🔇 Cô tự đọc: Tắt")+'</button>';
 }
 function panel(){
  return '<div class="coach-panel"><div class="coach-avatar" id="coachAvatar" data-mode="ready" aria-hidden="true">👩‍🏫</div><div class="coach-dialogue"><div class="coach-name">Cô giáo Kidclub</div><p class="coach-bubble" id="coachBubble" data-mode="ready" role="status" aria-live="polite">Con nhìn các hình và chọn câu trả lời nhé!</p><p class="coach-hint" id="coachHint" role="status" hidden></p></div></div>';
 }
 function restore(){
- if(index<0||answered&&!("coachBubble"in document))return;
+ if(index<0)return;
  updateBubble(bubbleText||"Con nhìn ba hình và chọn nhé!",mode);
  setHint(HINTS[index]||"Con lắng nghe và quan sát ba hình nhé.");
 }
@@ -111,9 +111,10 @@ function english(text,showStatus){
  }});
 }
 function begin(i,line,opts={}){
- leave();session++;index=i;question=String(line||"");answered=false;hintShown=false;stage=0;
+ leave();session++;index=i;question=String(line||"");answered=!!opts.answered;hintShown=false;stage=0;
  updateBubble("👩‍🏫 Hello! Con lắng nghe câu hỏi nhé!","talk");
  setHint("");
+ if(answered){updateBubble("Con đã trả lời câu này rồi. Cô chờ con bấm Tiếp tục nhé!","ready");return;}
  const auto=opts.autoSpeak!==false;
  if(auto&&autoRead)readQuestion();
  else{updateBubble("🌈 Con có thể nghe câu hỏi bao nhiêu lần cũng được!","ready");armIdle();}
@@ -178,6 +179,7 @@ function answeredNow(correct){
 }
 function toggleAuto(){
  autoRead=!autoRead;
+ if(!autoRead)stopSpeech();
  try{localStorage.setItem(AUTO_KEY,autoRead?"on":"off");}catch(e){}
  return autoRead;
 }
