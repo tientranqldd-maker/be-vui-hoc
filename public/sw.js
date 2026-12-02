@@ -1,13 +1,12 @@
 /* BÉ VUI HỌC — Service Worker. Cache is optional; missing newly deployed files must not break the app. */
-const CACHE='be-vui-hoc-shell-v35-xlite-vi-diagnostics-20261202';
-const SHELL=['./','./index.html','./english.html','./kidclub-golden-bell.html','./kidclub-vietnamese.html','./kidclub-vietnamese.js?v=3','./kidclub-vietnamese-data.js?v=1','./kidclub-vietnamese.css?v=2','./english-voice.js?v=29','./kidclub-effects.js?v=30','./kidclub-coach.js?v=32','./kidclub-coach.css?v=32','./styles.css?v=26','./app.js?v=27','./scene.svg','./teacher.svg','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
-const VOICES='welcome vi0 vi1 vi2 vi3 vi4 vi5 vi6 viDone a cam right retry traceDone math0 math1 math2 math3 math4 math5 mathDone bye'.split(' ').map(x=>`./audio/${x}.mp3?v=25`);
+const CACHE='be-vui-hoc-shell-v36-tiny-voca-ai-20261203';
+const SHELL=['./','./index.html','./english.html','./kidclub-golden-bell.html','./kidclub-vietnamese.html','./kidclub-vietnamese.js?v=4','./kidclub-vietnamese-data.js?v=1','./tiny-voca-client.js?v=1','./tiny-voca/worker.js?v=0.2.2-bvh1','./tiny-voca/g2p.js?v=0.2.2','./kidclub-vietnamese.css?v=2','./english-voice.js?v=29','./kidclub-effects.js?v=30','./kidclub-coach.js?v=32','./kidclub-coach.css?v=32','./styles.css?v=26','./app.js?v=28','./scene.svg','./teacher.svg','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 const responseOK=r=>r&&r.ok;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  // Cache each resource independently. A missing file in a worker deployment
  // must not make the new SW fail to install.
- await Promise.allSettled([...SHELL,...VOICES].map(async path=>{
+ await Promise.allSettled(SHELL.map(async path=>{
   const request=new Request(new URL(path,self.registration.scope),{cache:'reload'});
   const response=await fetch(request);
   if(responseOK(response))await cache.put(request,response);
