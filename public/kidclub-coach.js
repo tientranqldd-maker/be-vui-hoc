@@ -90,8 +90,8 @@ function armIdle(){
  schedule(()=>{
   if(!isCurrent(token))return;
   stage=2;
-  updateBubble("🌟 Con cứ bình tĩnh! Bấm Nghe lại hoặc Cô giải thích nếu cần.","help");
-  if(autoRead)english("Take your time! You can listen again or ask for help.",false);
+  updateBubble("🌟 Cô đọc lại câu hỏi một lần nữa nhé! Con cứ suy nghĩ từ từ.","help");
+  if(autoRead)english("Let's listen one more time. "+question+" Take your time. You can ask for help.",false);
  },24000);
 }
 function english(text,showStatus){
