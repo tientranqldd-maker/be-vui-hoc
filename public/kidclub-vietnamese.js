@@ -120,14 +120,28 @@ function selectedVoice(){
  const available=voices();
  return available.find(v=>v.voiceURI===selectedVoiceURI)||available[0]||null;
 }
+function allBrowserVoices(){
+ if(!window.speechSynthesis)return [];
+ try{return window.speechSynthesis.getVoices()||[];}catch(e){return [];}
+}
+function voiceReport(){
+ const list=allBrowserVoices(),vietnamese=voices();
+ return 'Bé Vui Học - Kiểm tra giọng đọc Chrome\\n'+
+ 'Tổng số giọng: '+list.length+'; giọng tiếng Việt: '+vietnamese.length+'\\n'+
+ (list.length?list.map(v=>v.name+' | '+v.lang+' | '+(v.localService?'cục bộ':'dịch vụ trình duyệt')).join('\\n'):'Chrome chưa cung cấp danh sách giọng nào.');
+}
 function voicePicker(){
- const list=voices();
+ const list=voices(),all=allBrowserVoices();
  return '<details class="voice-settings"><summary>🎤 Kiểm tra / chọn giọng tiếng Việt</summary>'+
- (list.length?'<label for="voiceSelection">Chọn giọng đọc</label><select id="voiceSelection" aria-label="Chọn giọng đọc tiếng Việt">'+
+ '<p class="small">Chrome tìm thấy <strong>'+all.length+'</strong> giọng, trong đó có <strong>'+list.length+'</strong> giọng tiếng Việt.</p>'+
+ (list.length?'<label for="voiceSelection">Chọn giọng đọc tiếng Việt thực sự</label><select id="voiceSelection" aria-label="Chọn giọng đọc tiếng Việt">'+
  list.map(v=>'<option value="'+safe(v.voiceURI)+'" '+(selectedVoice()?.voiceURI===v.voiceURI?'selected':'')+'>'+safe(v.name)+' ('+safe(v.lang)+')</option>').join('')+'</select>':
- '<p class="small">Chưa tìm thấy giọng tiếng Việt. Đợi Chrome tải danh sách giọng, hoặc thử nút bên dưới. Nếu giọng mặc định đọc sai, hãy dừng và dùng thiết bị có giọng Việt.</p>'+
- '<button class="btn secondary" data-action="try-default-vi" type="button">🔊 Thử giọng Việt mặc định</button>')+
- '<div class="row"><button type="button" class="btn secondary" data-action="test-voice">🔊 Thử giọng đã chọn</button><button type="button" class="btn secondary" data-action="stop-voice">⏹ Dừng đọc</button></div></details>';
+ '<p class="small">⚠️ Không tìm thấy giọng vi-VN. Máy Windows X-Lite có thể đã bỏ thành phần Speech. Nhấn Windows + Ctrl + N → Thêm giọng nói cũ → Quản lý giọng nói → Thêm giọng nói → Vietnamese, rồi đóng và mở lại Chrome. Nếu Windows X-Lite không có các mục này, cần phục hồi thành phần giọng nói của hệ điều hành.</p>'+
+ '<p class="small">Không dùng giọng Anh mặc định để đọc tiếng Việt vì sẽ sai dấu và phát âm.</p>')+
+ '<div class="row"><button type="button" class="btn secondary" data-action="refresh-voices">🔄 Kiểm tra lại</button>'+
+ '<button type="button" class="btn secondary" data-action="copy-voice-report">📋 Sao chép danh sách giọng</button>'+
+ (list.length?'<button type="button" class="btn secondary" data-action="test-voice">🔊 Thử giọng đã chọn</button>':'')+
+ '<button type="button" class="btn secondary" data-action="stop-voice">⏹ Dừng đọc</button></div></details>';
 }
 function refreshVoicePicker(){
  const old=document.querySelector(".voice-settings");
@@ -151,7 +165,7 @@ function clearVoice(){
  speaker=null;
  try{window.speechSynthesis?.cancel();}catch(e){}
 }
-function speak(text,onEnd,allowBrowserDefault=false){
+function speak(text,onEnd){
  clearVoice();
  const synth=window.speechSynthesis;
  if(!synth||typeof SpeechSynthesisUtterance==="undefined"){
@@ -168,7 +182,7 @@ function speak(text,onEnd,allowBrowserDefault=false){
  function beginSpeech(afterWait){
   if(token!==voiceSeq)return false;
   const chosen=selectedVoice();
-  if(!chosen&&!allowBrowserDefault){
+  if(!chosen){
    // Chrome may enumerate voices asynchronously. Give it one bounded opportunity.
    let all=[];
    try{all=synth.getVoices()||[];}catch(e){}
@@ -177,16 +191,16 @@ function speak(text,onEnd,allowBrowserDefault=false){
     voiceWaitTimer=setTimeout(()=>{voiceWaitTimer=null;beginSpeech(true);},1300);
     return true;
    }
-   reportFailure("⚠️ Không tìm thấy giọng tiếng Việt. Mở “Kiểm tra / chọn giọng” để xem các lựa chọn.");
+   reportFailure("⚠️ Máy này chưa có giọng tiếng Việt trong Chrome. Mở “Kiểm tra / chọn giọng” để xem hướng dẫn Windows X-Lite.");
    return false;
   }
   try{
    const utterance=new SpeechSynthesisUtterance(normalizedText);
    speaker=utterance;
-   utterance.lang=chosen?.lang||"vi-VN";
-   if(chosen)utterance.voice=chosen;
+   utterance.lang=chosen.lang;
+   utterance.voice=chosen;
    utterance.rate=.88;utterance.pitch=1;utterance.volume=1;
-   const name=chosen?.name||"giọng vi-VN mặc định";
+   const name=chosen.name;
    utterance.onstart=()=>{
     if(token!==voiceSeq||speaker!==utterance)return;
     if(voiceTimer!==null)clearTimeout(voiceTimer);
@@ -325,7 +339,15 @@ app.addEventListener("click",e=>{
  else if(action==="next")next();
  else if(action==="restart")restart();
  else if(action==="test-voice")speak("Xin chào! Cô và con cùng thi Rung chuông vàng nhé!");
- else if(action==="try-default-vi")speak("Xin chào! Cô đang thử giọng tiếng Việt của trình duyệt.",null,true);
+ else if(action==="refresh-voices"){voiceCheck();status(voices().length?"✅ Chrome đã nhận giọng tiếng Việt.":"⚠️ Vẫn chưa có giọng tiếng Việt trong Chrome trên máy này.");}
+ else if(action==="copy-voice-report"){
+  const report=voiceReport();
+  try{
+   if(navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(report).then(()=>status("✅ Đã sao chép danh sách giọng.")).catch(()=>window.prompt?.("Sao chép kết quả giọng đọc:",report));
+   }else window.prompt?.("Sao chép kết quả giọng đọc:",report);
+  }catch(e){window.prompt?.("Sao chép kết quả giọng đọc:",report);}
+ }
  else if(action==="stop-voice"){clearVoice();status("Đã dừng đọc.");}
  else if(action==="toggle-sound"){window.KidclubEffects?.toggle();render();if(state.phase==="intro")voiceCheck();}
  else if(action==="toggle-auto"){
