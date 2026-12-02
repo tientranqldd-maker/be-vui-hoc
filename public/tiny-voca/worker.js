@@ -3,16 +3,13 @@
 const ORT_CDN = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
 importScripts(ORT_CDN + "ort.wasm.min.js", "./g2p.js?v=0.2.2");
 
+// The model is served by the app's Cloudflare Worker, not fetched by Chrome
+// directly from Hugging Face. Version-specific cache avoids stale CORS failures.
 const MODEL_URL = "./assets/tiny-voca-vi-v0.2.2.onnx";
-const HF_FALLBACK_MAP = {
-  "./assets/tiny-voca-vi-v0.2.2.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2.2-hnvocos-fp16.onnx",
-  "./assets/tiny-voca-vi-v0.2.1.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2.1-hnvocos-fp16.onnx",
-  "./assets/tiny-voca-vi-v0.2.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2-hnvocos-fp16.onnx",
-  "./assets/tiny-voca-vi.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.1-1024-fp16.onnx",
-  "./assets/tiny-voca-vi-512.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.1-512-fp16.onnx",
-};
-const CACHE_NAME = "tiny-voca-vi-v0.2.1-p";
+const CACHE_NAME = "tiny-voca-vi-v0.2.2-bvh-same-origin";
 const SAMPLE_RATE = 24000;
+const MIN_MODEL_BYTES = 10 * 1024 * 1024;
+const MAX_MODEL_BYTES = 25 * 1024 * 1024;
 
 let session = null;
 let hasVoiceId = false;
@@ -22,60 +19,64 @@ function postStatus(text, progress = null) {
   postMessage({ type: "status", text, progress });
 }
 
-function isLocalHost() {
-  try {
-    const h = self.location.hostname;
-    return h === "localhost" || h === "127.0.0.1" || h.startsWith("192.168.") || h.startsWith("10.") || h.startsWith("100.");
-  } catch (_) {
-    return false;
-  }
-}
-
 async function fetchModelWithCache(url) {
-  const remoteUrl = HF_FALLBACK_MAP[url] || url;
-  const targetUrl = isLocalHost() ? url : remoteUrl;
+  // Absolute URL relative to the Worker script, on the *same origin* as app.
+  // Never redirect the user's browser to the external model storage/CDN.
+  const targetUrl = new URL(url, self.location.href).href;
+  if (new URL(targetUrl).origin !== self.location.origin) throw new Error("Nguồn model không cùng tên miền app.");
   let cache = null;
   try {
     if (typeof caches !== "undefined") {
       cache = await caches.open(CACHE_NAME);
       const hit = await cache.match(targetUrl);
       if (hit) {
-        postStatus("Loading cached model...", 1.0);
-        return { bytes: new Uint8Array(await hit.arrayBuffer()), fromCache: true };
+        const data = new Uint8Array(await hit.arrayBuffer());
+        if (data.byteLength >= MIN_MODEL_BYTES && data.byteLength <= MAX_MODEL_BYTES) {
+          postStatus("Đã tìm thấy model trong bộ nhớ thiết bị.", 1);
+          return { bytes: data, fromCache: true };
+        }
+        await cache.delete(targetUrl);
       }
     }
-  } catch (_) {
-    cache = null;
-  }
+  } catch (_) { cache = null; }
 
-  postStatus("Downloading model...", 0.0);
-  let resp = await fetch(targetUrl, targetUrl.startsWith("http") ? { credentials: "omit" } : undefined);
-  if (!resp.ok && targetUrl !== remoteUrl) {
-    postStatus("Fetching model from Hugging Face...", 0.0);
-    resp = await fetch(remoteUrl, { credentials: "omit" });
+  postStatus("Đang tải model từ Cloudflare Bé Vui Học…", 0);
+  let resp;
+  try { resp = await fetch(targetUrl, { credentials: "same-origin", redirect: "error" }); }
+  catch (err) { throw new Error("Không kết nối được Cloudflare để tải model: " + (err?.message || err)); }
+  if (!resp.ok) throw new Error("Cloudflare trả HTTP " + resp.status + " khi tải model.");
+  const contentType = resp.headers.get("content-type") || "";
+  if (/text\/html|application\/json|text\/plain/i.test(contentType)) {
+    throw new Error("Model trên Cloudflare không phải ONNX (" + contentType + ").");
   }
-  if (!resp.ok) throw new Error(`Failed to fetch ${targetUrl}: HTTP ${resp.status}`);
-  const total = Number(resp.headers.get("content-length")) || 0;
+  const expected = Number(resp.headers.get("content-length")) || 0;
+  if (expected && (expected < MIN_MODEL_BYTES || expected > MAX_MODEL_BYTES)) {
+    throw new Error("Dung lượng model Cloudflare không hợp lệ: " + expected);
+  }
   let bytes;
-  if (!resp.body || !total) {
+  if (!resp.body || !expected) {
     bytes = new Uint8Array(await resp.arrayBuffer());
   } else {
-    const reader = resp.body.getReader();
-    const parts = [];
+    const reader = resp.body.getReader(), chunks = [];
     let got = 0;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      parts.push(value);
-      got += value.length;
-      postStatus(`Downloading model (${(got / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB)...`, got / total);
+      got += value.byteLength;
+      if (got > MAX_MODEL_BYTES) throw new Error("Model vượt giới hạn kích thước.");
+      chunks.push(value);
+      postStatus("Tải model từ Cloudflare (" + (got / 1e6).toFixed(1) + " MB)…", Math.min(got / expected, 1));
     }
     bytes = new Uint8Array(got);
-    let off = 0;
-    for (const p of parts) { bytes.set(p, off); off += p.length; }
+    let pos = 0;
+    for (const part of chunks) { bytes.set(part, pos); pos += part.byteLength; }
+  }
+  if (bytes.byteLength < MIN_MODEL_BYTES || bytes.byteLength > MAX_MODEL_BYTES) {
+    throw new Error("Nội dung model ONNX không hợp lệ: " + bytes.byteLength + " bytes.");
   }
   if (cache) {
-    cache.put(targetUrl, new Response(bytes, { headers: { "content-type": "application/octet-stream" } })).catch(() => {});
+    try { await cache.put(targetUrl, new Response(bytes, { headers: { "content-type": "application/octet-stream" } })); }
+    catch (_) { /* No storage quota is fine; still use the model in memory. */ }
   }
   return { bytes, fromCache: false };
 }
