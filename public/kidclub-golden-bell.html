@@ -135,6 +135,12 @@ else if(act==="speak")window.KidclubCoach?.readQuestion();
 else if(act==="explain")window.KidclubCoach?.explain();
 else if(act==="hear-choice"){const n=Number(b.dataset.id);if(Number.isInteger(n)&&n>=0&&n<3&&state.phase==="play")window.KidclubCoach?.readOption(n,QUESTIONS[state.index][1][n]);}
 else if(act==="toggle-autoread"){window.KidclubCoach?.toggleAuto();render();if(state.phase==="intro")checkVoices();}
+else if(act==="reading-speed"){
+ if(window.KidclubCoach?.changeSpeed(b.dataset.speed)){
+  if(state.phase==="play"&&!state.reveal)window.KidclubCoach.readQuestion();
+  else if(state.phase==="intro")speak("Hello! Welcome to Kidclub!");
+ }
+}
 else if(act==="toggle-sound"){window.KidclubEffects?.toggle();render();if(state.phase==="intro")checkVoices();}
 else if(act==="test-voice")speak("Hello! Welcome to Kidclub!");
 else if(act==="choose")setAnswer(Number(b.dataset.id));
