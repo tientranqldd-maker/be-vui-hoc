@@ -27,7 +27,7 @@ assert(game.includes('state.index===14?String('),"Read 113, 114, 115 as digit se
 const map=new Map();const memory={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
 const listeners={},spoken=[],app={innerHTML:"",addEventListener(type,cb){listeners[type]=cb}};
 const document={
- visibilityState:"visible",getElementById:id=>id==="app"?app:null,
+ visibilityState:"visible",getElementById:id=>id==="app"?app:null,querySelector(){return null},
  querySelector(){return null},addEventListener(){}
 };
 let nextTimer=0;const timers=new Map();
