@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#fff2cf"><meta name="color-scheme" content="only light">
 <title>🏆 Rung chuông vàng Kidclub – Bé Vui Học</title>
-<link rel="icon" href="./icons/icon-192.png"><link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png"><link rel="stylesheet" href="./kidclub-coach.css?v=31"><link rel="manifest" href="./manifest.webmanifest">
 <style>
 :root{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#43315f;background:#fff4dc;color-scheme:only light}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(155deg,#fff3d0,#e6f9ff 55%,#f7eaff);min-height:100vh}
@@ -54,7 +54,7 @@ details{margin-top:18px;text-align:left;border:2px solid #eee0f2;border-radius:1
 @keyframes confetti-fly{0%{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(0)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--rot))}}
 
 </style>
-<script src="./english-voice.js?v=28"></script><script src="./kidclub-effects.js?v=30"></script></head><body><main id="app"></main>
+<script src="./english-voice.js?v=28"></script><script src="./kidclub-effects.js?v=30"></script><script src="./kidclub-coach.js?v=31"></script></head><body><main id="app"></main>
 <script>
 (function(){
 "use strict";
@@ -63,10 +63,10 @@ const QUESTIONS=[
 ["Which animal says 'Meow, meow'?",["Dog","Cat","Pig"],1,["🐶","🐱","🐷"],"🐱"],
 ["How many fingers do you have on one hand?",["Five","Two","Ten"],0,["🖐️","✌️","🙌"],"🖐️"],
 ["What fruit is red and round?",["Banana","Apple","Orange"],1,["🍌","🍎","🍊"],"🍎"],
-["What are these? (Point to your eyes.)",["Nose","Mouth","Eyes"],2,["👃","👄","👀"],"👀"],
+["What do we use to see?",["Nose","Mouth","Eyes"],2,["👃","👄","👀"],"👀"],
 ["Which animal has a very long neck?",["Elephant","Giraffe","Monkey"],1,["🐘","🦒","🐒"],"🦒"],
 ["What do you wear on your feet?",["Hat","Shoes","Shirt"],1,["🧢","👟","👕"],"👟"],
-["Which shape is round like a circle?",["Circle","Square","Triangle"],0,["🟠","🟦","🔺"],"🟠"],
+["Which shape has no corners?",["Circle","Square","Triangle"],0,["🟠","🟦","🔺"],"🟠"],
 ["Who teaches you at Kidclub school?",["Doctor","Teacher","Police officer"],1,["👩‍⚕️","👩‍🏫","👮"],"👩‍🏫"],
 ["How is the weather when it rains?",["Sunny","Rainy","Windy"],1,["☀️","🌧️","💨"],"🌧️"],
 ["How many legs does a spider have?",["Six","Eight","Four"],1,["6️⃣","8️⃣","4️⃣"],"🕷️"],
@@ -104,7 +104,7 @@ function intro(){return head()+'<section class="card"><span class="pill">KIDCLUB
 function question(){const i=state.index,q=QUESTIONS[i],r=ROUND[Math.floor(i/10)],answer=state.answers[i],reveal=state.reveal&&answer!==undefined,hard=state.hard&&i>=20;
 return head()+'<div class="stats"><span>'+r[1]+' Vòng '+(Math.floor(i/10)+1)+': '+r[0]+'</span><span>⭐ '+state.score+' điểm</span><span>Câu '+(i+1)+'/30</span></div><div class="meter" aria-label="Tiến độ"><i style="width:'+((i+1)/30*100)+'%"></i></div><section class="card quiz-card '+(reveal?(answer===q[2]?'is-correct':'is-wrong'):'')+'"><div class="pill">Câu hỏi '+(i+1)+'</div><div class="art quiz-art '+(reveal?'art-revealed':'art-hidden')+'" aria-hidden="true">'+(reveal?q[4]:'🔔')+'</div><div class="question" lang="en">'+safe(q[0])+'</div><div class="row"><button class="btn secondary" data-action="speak">🔊 Nghe câu hỏi</button>'+(window.KidclubEffects?.button()||'')+'</div><p id="voiceStatus" class="small" role="status" aria-live="polite"></p><div class="choices">'+q[1].map((v,n)=>'<button class="choice '+(reveal?(n===q[2]?'right':n===answer?'wrong':''):'')+'" data-action="choose" data-id="'+n+'" '+(reveal||hard?'disabled':'')+'><span class="letter">'+String.fromCharCode(65+n)+'</span><span class="emoji">'+q[3][n]+'</span><span lang="en">'+safe(v)+'</span></button>').join('')+'</div>'+(hard&&!reveal?'<p class="small">Giáo viên nghe bé trả lời rồi chấm đúng/sai.</p><div class="row"><button class="btn secondary" data-action="judge" data-id="1">✅ Trả lời đúng</button><button class="btn warn" data-action="judge" data-id="0">❌ Chưa đúng</button></div>':'')+(reveal?'<p class="feedback '+((answer===q[2])?'':'bad')+'" role="status">'+(answer===q[2]?'👏🎉 Correct! Giỏi lắm!':'💛 Good try! Con cố gắng câu tiếp theo nhé. Đáp án đúng: '+safe(q[1][q[2]]))+'</p><div class="row"><button class="btn" data-action="next">'+(i===29?'🏆 XEM KẾT QUẢ':i===9||i===19?'🚀 VÀO VÒNG TIẾP':'CÂU TIẾP THEO ➜')+'</button></div>':'')+'</section><p class="small" style="text-align:center;margin-top:22px">Tối đa 60 điểm · Không loại bé khi trả lời sai.</p>';}
 function finished(){const best=Number(stored()["kid"+active]?.best)||state.score;return head()+'<section class="card"><span class="pill">KIDCLUB · RUNG CHUÔNG VÀNG</span><div class="art">🏆🎊🔔</div><h1>CHÚC MỪNG '+safe(name).toUpperCase()+'!</h1><p class="summary">You did it! Con hoàn thành 3 vòng thi!</p><div class="result">'+state.score+' / 60 ⭐</div><p class="lead">Đúng '+state.answers.filter((v,i)=>v===QUESTIONS[i][2]).length+' / 30 câu · Thành tích tốt nhất trên thiết bị: '+best+'/60</p><p class="small">Đây là thành tích luyện tập riêng, không phải xếp hạng giữa các thí sinh Kidclub.</p><div class="row"><button class="btn" data-action="reset">🔁 Thi lại</button><a class="btn secondary" style="text-decoration:none" href="./">🏡 Về lớp học</a></div><details><summary>📋 Xem lại các câu chưa đúng</summary>'+state.answers.map((v,i)=>v===QUESTIONS[i][2]?'':'<p><strong>Câu '+(i+1)+':</strong> '+safe(QUESTIONS[i][0])+'<br>✅ '+safe(QUESTIONS[i][1][QUESTIONS[i][2]])+'</p>').filter(Boolean).join('')+'</details></section>';}
-function render(){child();root.innerHTML=state.phase==="intro"?intro():state.phase==="finish"?finished():question();}
+function render(){child();root.innerHTML=state.phase==="intro"?intro():state.phase==="finish"?finished():question();window.KidclubCoach?.mount();}
 function voiceStatus(message){const el=document.getElementById("voiceStatus");if(el)el.textContent=message;}
 function clearVoice(){window.BeEnglishVoice?.stop();}
 function checkVoices(){
@@ -127,17 +127,21 @@ function setAnswer(a){
  if(correct)state.score+=ROUND[Math.floor(state.index/10)][3];
  state.reveal=true;save();render();
  window.KidclubEffects?.answer(correct);
+ window.KidclubCoach?.answeredNow(correct);
 }
 root.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b)return;const act=b.dataset.action;
-if(act==="start"){clearVoice();window.KidclubEffects?.stop();state={phase:"play",index:0,score:0,answers:[],reveal:false,hard:!!document.getElementById("hard")?.checked};save();render();}
-else if(act==="speak")speak();
+if(act==="start"){clearVoice();window.KidclubEffects?.stop();window.KidclubCoach?.leave();state={phase:"play",index:0,score:0,answers:[],reveal:false,hard:!!document.getElementById("hard")?.checked};save();render();window.KidclubCoach?.begin(0,QUESTIONS[0][0],{autoSpeak:true});}
+else if(act==="speak")window.KidclubCoach?.readQuestion();
+else if(act==="explain")window.KidclubCoach?.explain();
+else if(act==="hear-choice"){const n=Number(b.dataset.id);if(Number.isInteger(n)&&n>=0&&n<3&&state.phase==="play")window.KidclubCoach?.readOption(n,QUESTIONS[state.index][1][n]);}
+else if(act==="toggle-autoread"){window.KidclubCoach?.toggleAuto();render();if(state.phase==="intro")checkVoices();}
 else if(act==="toggle-sound"){window.KidclubEffects?.toggle();render();if(state.phase==="intro")checkVoices();}
 else if(act==="test-voice")speak("Hello! Welcome to Kidclub!");
 else if(act==="choose")setAnswer(Number(b.dataset.id));
 else if(act==="judge")setAnswer(b.dataset.id==="1"?QUESTIONS[state.index][2]:-1);
-else if(act==="next"&&state.reveal){clearVoice();window.KidclubEffects?.stop();state.index++;state.reveal=false;if(state.index===30)state.phase="finish";save();render();window.scrollTo(0,0);}
-else if(act==="reset"){clearVoice();window.KidclubEffects?.stop();if(!confirm("Bắt đầu cuộc thi mới? Điểm cao nhất vẫn được giữ."))return;state={phase:"intro",index:0,score:0,answers:[],reveal:false,hard:false};save();render();}});
-window.addEventListener("pagehide",()=>{clearVoice();window.KidclubEffects?.stop();});
-load();render();checkVoices();
+else if(act==="next"&&state.reveal){clearVoice();window.KidclubEffects?.stop();window.KidclubCoach?.leave();state.index++;state.reveal=false;if(state.index===30)state.phase="finish";save();render();if(state.phase==="play")window.KidclubCoach?.begin(state.index,QUESTIONS[state.index][0],{autoSpeak:true});window.scrollTo(0,0);}
+else if(act==="reset"){clearVoice();window.KidclubEffects?.stop();window.KidclubCoach?.leave();if(!confirm("Bắt đầu cuộc thi mới? Điểm cao nhất vẫn được giữ."))return;state={phase:"intro",index:0,score:0,answers:[],reveal:false,hard:false};save();render();}});
+window.addEventListener("pagehide",()=>{clearVoice();window.KidclubEffects?.stop();window.KidclubCoach?.leave();});
+load();render();if(state.phase==="play"&&state.index<30)window.KidclubCoach?.begin(state.index,QUESTIONS[state.index][0],{autoSpeak:false,answered:state.reveal});checkVoices();
 })();
 </script></body></html>
