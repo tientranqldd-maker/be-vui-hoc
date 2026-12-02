@@ -58,7 +58,7 @@ click("choose",qs[0][2]); // duplicate click must not add points
 assert.equal(JSON.parse(memory.getItem("be-vui-hoc-kidclub-vietnamese-v1")).kid0.score,1);
 click("next");
 for(let i=1;i<20;i++){
- assert(app.innerHTML.includes(qs[i][0]),"Question "+(i+1)+" should render");
+ assert(app.innerHTML.includes(qs[i][0].replace(/"/g,"&quot;")),"Question "+(i+1)+" should render");
  click("choose",qs[i][2]);
  if(i<19)click("next");
 }
