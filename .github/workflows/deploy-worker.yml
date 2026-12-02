@@ -34,7 +34,10 @@ jobs:
           test -f public/sw.js
           node --check public/app.js
           node --check public/english-voice.js
+          node --check public/kidclub-coach.js
+          node --check public/kidclub-effects.js
           node --check public/sw.js
+          node scripts/check-kidclub.cjs
           node -e "const fs=require('node:fs'); for(const path of ['public/english.html','public/kidclub-golden-bell.html']) { const html=fs.readFileSync(path,'utf8'); const matches=[...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)]; for(const m of matches) new Function(m[1]); }"
       - name: Deploy static assets to existing Worker
         uses: cloudflare/wrangler-action@v3
