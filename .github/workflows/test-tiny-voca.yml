@@ -1,0 +1,42 @@
+name: Verify TinyVoca-Vi and Kidclub
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/tiny-voca/**'
+      - 'public/tiny-voca-client.js'
+      - 'public/kidclub-vietnamese.js'
+      - 'public/kidclub-vietnamese.html'
+      - 'public/app.js'
+      - 'public/index.html'
+      - 'public/sw.js'
+      - 'scripts/check-vietnamese-voices.cjs'
+      - 'scripts/check-kidclub-vietnamese.cjs'
+      - '.github/workflows/test-tiny-voca.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check syntax
+        run: |
+          node --check public/tiny-voca-client.js
+          node --check public/tiny-voca/worker.js
+          node --check public/tiny-voca/g2p.js
+          node --check public/kidclub-vietnamese.js
+          node --check public/app.js
+          node --check public/sw.js
+      - name: Check TinyVoca-Vi integration and gameplay
+        run: |
+          node scripts/check-vietnamese-voices.cjs
+          node scripts/check-kidclub-vietnamese.cjs
+          node scripts/check-worker-config.cjs
