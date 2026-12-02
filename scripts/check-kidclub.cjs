@@ -42,6 +42,12 @@ assert(coach.includes("if(answered||index<0)return"),"Answered questions must no
 assert(source.includes("KidclubCoach?.begin(state.index,QUESTIONS[state.index][0],{autoSpeak:true})"),"Next question must auto-read");
 assert(source.includes('data-action="hear-choice"')||coach.includes('play.dataset.action="hear-choice"'),"Listen controls missing");
 assert(source.includes('act==="explain"'),"Hint handler missing");
-assert(html.includes("kidclub-coach.js?v=31")&&html.includes("kidclub-coach.css?v=31"),"Coach assets missing from HTML");
-assert(sw.includes("'./kidclub-coach.js?v=31'")&&sw.includes("'./kidclub-coach.css?v=31'"),"Coach assets missing from offline cache");
+assert(html.includes("kidclub-coach.js?v=32")&&html.includes("kidclub-coach.css?v=32"),"Coach assets missing from HTML");
+assert(sw.includes("'./kidclub-coach.js?v=32'")&&sw.includes("'./kidclub-coach.css?v=32'"),"Coach assets missing from offline cache");
+assert(html.includes("english-voice.js?v=29")&&sw.includes("'./english-voice.js?v=29'"),"Slow English voice must be loaded in the quiz and offline PWA");
+assert(source.includes('act==="reading-speed"'),"Reading speed click handler missing");
+assert(coach.includes('data-action="reading-speed"'),"Speed selector UI missing");
+assert(coach.includes("purpose:'question'")&&coach.includes("purpose:'option'")&&coach.includes("purpose:'praise'"),"Question, choices and praise must share adjustable voice rate");
+assert(voice.includes("rate:.70")&&voice.includes("rate:.58")&&voice.includes("rate:.87"),"Preschool reading speeds missing");
+assert(voice.includes("getSpeedMode,getSpeedOptions,setSpeedMode"),"Speech rate preference API missing");
 console.log("Kidclub checks passed: 30 questions, 30 explanations, code syntax, audio/help, fairness, reminders, PWA.");
