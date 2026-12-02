@@ -108,7 +108,7 @@ function speak(text){
  const v=englishVoices()[0];if(!v){checkVoices();return;}
  clearVoice();const token=voiceToken;lastVoiceError="";
  try{
-  const u=new SpeechSynthesisUtterance(text||QUESTIONS[state.index][0].replace(/\\s*\\(Point to your eyes\\.\\)/,""));activeUtterance=u;
+  const u=new SpeechSynthesisUtterance(text||QUESTIONS[state.index][0].replace(/\s*\(Point to your eyes\.\)/,""));activeUtterance=u;
   u.voice=v;u.lang=v.lang;u.rate=.86;u.pitch=1;u.volume=1;
   u.onstart=()=>{if(token!==voiceToken)return;if(voiceTimer)clearTimeout(voiceTimer);voiceStatus("🔊 Đang đọc bằng "+v.name+"…");};
   u.onend=()=>{if(token!==voiceToken)return;activeUtterance=null;voiceStatus("✅ Đã đọc xong. Bấm Nghe câu hỏi để nghe lại.");};
