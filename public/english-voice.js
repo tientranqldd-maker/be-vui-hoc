@@ -6,6 +6,28 @@
 'use strict';
 const synth=window.speechSynthesis||null;
 const KEY='be-vui-hoc-english-voice-v1';
+const SPEED_KEY='be-vui-hoc-english-reading-speed-v1';
+const SPEEDS=Object.freeze({
+  'very-slow':{label:'Rất chậm',rate:.58},
+  'slow':{label:'Chậm',rate:.70},
+  'normal':{label:'Bình thường',rate:.87}
+});
+let speedMode='slow';
+try{const saved=localStorage.getItem(SPEED_KEY);if(Object.prototype.hasOwnProperty.call(SPEEDS,saved))speedMode=saved;}catch(e){}
+function getSpeedMode(){return speedMode;}
+function getSpeedOptions(){return Object.entries(SPEEDS).map(([value,p])=>({value,label:p.label,rate:p.rate}));}
+function setSpeedMode(value){
+ if(!Object.prototype.hasOwnProperty.call(SPEEDS,value))return false;
+ speedMode=value;
+ try{localStorage.setItem(SPEED_KEY,speedMode);}catch(e){}
+ stop();
+ return true;
+}
+function getRate(purpose='question'){
+ const base=SPEEDS[speedMode].rate;
+ const adjustment=purpose==='option'?-.04:purpose==='praise'?.03:0;
+ return Math.max(.52,Math.min(.95,Math.round((base+adjustment)*100)/100));
+}
 let serial=0,current=null,timer=null,voiceURI='';
 try{voiceURI=localStorage.getItem(KEY)||'';}catch(e){}
 function englishVoices(){
@@ -43,7 +65,8 @@ function speak(value,opts={}){
   utterance=new SpeechSynthesisUtterance(text);
   utterance.lang=voice?.lang||'en-US';
   if(voice)utterance.voice=voice;
-  utterance.rate=Math.max(.7,Math.min(1.05,Number(opts.rate)||.86));
+  const override=typeof opts.rate==='number'&&Number.isFinite(opts.rate)?opts.rate:null;
+  utterance.rate=override===null?getRate(opts.purpose):Math.max(.52,Math.min(1,override));
   utterance.pitch=1;utterance.volume=1;
   current=utterance;
   utterance.onstart=()=>{
@@ -79,5 +102,5 @@ function speak(value,opts={}){
   current=null;emit('error','Không khởi động được âm thanh trên Chrome.');return false;
  }
 }
-window.BeEnglishVoice={speak,stop,englishVoices,currentVoice,selectVoice,supported:!!synth};
+window.BeEnglishVoice={speak,stop,englishVoices,currentVoice,selectVoice,getRate,getSpeedMode,getSpeedOptions,setSpeedMode,supported:!!synth};
 })();
