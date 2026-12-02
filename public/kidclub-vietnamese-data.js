@@ -171,7 +171,7 @@ window.KidclubVietnameseQuestions = [
     [
       "🐦🐦",
       "🐦🐦🐦",
-      "🐦🐦🐦🐦"
+      "🐦🐦🐦🐦🐦🐦🐦"
     ],
     "🌳",
     "Con giơ năm ngón tay, rồi cụp hai ngón lại để tự đếm nhé."
