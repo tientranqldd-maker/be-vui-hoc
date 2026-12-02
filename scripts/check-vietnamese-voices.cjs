@@ -21,8 +21,8 @@ assert(!game.includes("speechSynthesis"),"Kidclub Vietnamese must not rely on Wi
 assert(!home.includes("playBundled("),"Main lessons must not use legacy MP3 fallback");
 assert(home.includes("window.BVHViTTS"),"Main lessons must use the independent engine");
 assert(game.includes("window.BVHViTTS"),"Kidclub must use the independent engine");
-assert(index.includes('tiny-voca-client.js?v=1')&&kidclubHtml.includes('tiny-voca-client.js?v=1'));
-assert(sw.includes("'./tiny-voca-client.js?v=1'")&&sw.includes("'./tiny-voca/worker.js?v=0.2.2-bvh1'"));
+assert(index.includes('tiny-voca-client.js?v=2')&&kidclubHtml.includes('tiny-voca-client.js?v=2'));
+assert(sw.includes("'./tiny-voca-client.js?v=2'")&&sw.includes("'./tiny-voca/worker.js?v=0.2.2-bvh2'"));
 assert(!sw.includes("...VOICES"),"PWA must not precache legacy MP3");
 assert(worker.includes("onnxruntime-web@1.20.1"),"Worker must use pinned ONNX runtime");
 assert(worker.includes("tiny-voca-vi-v0.2.2-hnvocos-fp16.onnx"),"Worker must request pinned model");
