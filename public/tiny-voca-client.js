@@ -98,7 +98,8 @@ function ensureWorker(){
   }
  };
  // Only the model weights and runtime are downloaded, never a spoken-audio file.
- worker.postMessage({type:"init"});
+ try{worker.postMessage({type:"init"});}
+ catch(e){fail("Không thể khởi tạo Web Worker: "+(e?.message||e));return false;}
  initTimeout=setTimeout(()=>{if(initState==="loading")fail("Tải model quá lâu. Kiểm tra kết nối Internet và bấm thử lại.");},120000);
  report("loading","⏳ Lần đầu cần tải model TinyVoca-Vi (~14 MB). Các lần sau dùng cache.");
  return true;
@@ -107,7 +108,11 @@ function audioReady(){
  try{
   const Audio=root.AudioContext||root.webkitAudioContext;
   if(!Audio)return false;
-  if(!context||context.state==="closed")context=new Audio({sampleRate:24000});
+  if(!context||context.state==="closed"){
+   // Some iOS Safari builds reject an explicit sampleRate; let Web Audio resample PCM.
+   try{context=new Audio({sampleRate:24000});}
+   catch(e){context=new Audio();}
+  }
   if(context.state==="suspended")context.resume().catch(()=>{});
   return true;
  }catch(e){lastError="Không mở được loa trình duyệt: "+(e?.message||e);return false;}
