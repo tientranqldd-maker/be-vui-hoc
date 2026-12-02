@@ -15,9 +15,9 @@ assert(qs.every(q=>q.length===6&&q[1].length===3&&q[3].length===3&&Number.isInte
 assert.deepEqual(Array.from(qs,q=>q[2]),[1,0,1,1,1,1,1,0,1,1,1,1,2,1,1,0,1,0,1,1],"User supplied correct answers must remain unchanged");
 assert(qs[14][1][1]==="114","Keep the Vietnamese fire emergency answer");
 assert(qs[19][1][1]==="Nền đỏ, sao vàng","Keep Vietnam flag question");
-assert(html.includes('lang="vi"')&&html.includes("kidclub-vietnamese-data.js?v=1")&&html.includes("kidclub-vietnamese.js?v=1"));
-assert(html.includes("kidclub-effects.js?v=30")&&html.includes("kidclub-vietnamese.css?v=1"));
-assert(sw.includes("'./kidclub-vietnamese.html'")&&sw.includes("'./kidclub-vietnamese-data.js?v=1'")&&sw.includes("'./kidclub-vietnamese.js?v=1'")&&sw.includes("'./kidclub-vietnamese.css?v=1'"));
+assert(html.includes('lang="vi"')&&html.includes("kidclub-vietnamese-data.js?v=1")&&html.includes("kidclub-vietnamese.js?v=2"));
+assert(html.includes("kidclub-effects.js?v=30")&&html.includes("kidclub-vietnamese.css?v=2"));
+assert(sw.includes("'./kidclub-vietnamese.html'")&&sw.includes("'./kidclub-vietnamese-data.js?v=1'")&&sw.includes("'./kidclub-vietnamese.js?v=2'")&&sw.includes("'./kidclub-vietnamese.css?v=2'"));
 assert(home.includes('href="./kidclub-vietnamese.html"')&&english.includes('href="./kidclub-vietnamese.html"'));
 assert(game.includes('answered?q[3][q[2]]:"🔔"'),"Do not reveal answer illustration until after response");
 assert(game.includes('if(state.phase!=="play"||state.reveal||!Number.isInteger(n)||n<0||n>2)return;'),"Must prevent double scoring");
