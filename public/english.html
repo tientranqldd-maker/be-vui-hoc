@@ -52,7 +52,7 @@ h1,h2,h3,p{margin:0}.hint{color:#6f6681;font-size:14px;line-height:1.55}.hero{ba
 @media(max-width:410px){.worlds{grid-template-columns:1fr 1fr;gap:9px}.world .big{font-size:51px}.world strong{font-size:18px}.world:last-child{grid-column:1/-1}.topbar{gap:5px}.brand{font-size:19px}.kid-bubble{font-size:12px}.options{gap:6px}.option .symbol{font-size:49px}.scene .scene-actor{font-size:83px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-</head>
+<script src="./english-voice.js?v=28" defer></script></head>
 <body>
 <main id="app"></main>
 <div id="notice" role="status" aria-live="polite"></div>
@@ -100,26 +100,12 @@ return '<div class="say-prompt">'+safe(t.say)+'</div><p class="hint">Con nghe v�
 function taskPage(){var t=world.tasks[step];return header()+progress()+'<section class="task"><div class="eyebrow">'+safe(world.name)+'</div><div class="character" aria-hidden="true">'+t.s+'</div><div class="speech">'+safe(t.line)+'</div><p class="speech-sub">'+safe(t.vn)+'</p><button class="play-sound" data-action="listen">🔊 Nghe tiếng Anh</button>'+taskBody(t)+'<p class="feedback'+(wrong?" retry":"")+'" role="status">'+safe(feedback)+'</p><div class="next-bar"><button class="primary large" data-action="next" '+(solved?"":"disabled")+'>'+(step===world.tasks.length-1?"🏆 Hoàn thành!":"Tiếp tục ➜")+'</button></div></section>'}
 function finish(){return header()+'<section class="story"><div class="eyebrow">Hooray!</div><div class="reward">🏆</div><h1>Great job!</h1><div class="sparkle" aria-hidden="true">🌟🌈🌟</div><p class="english">You did it!</p><p>Con đã giúp Mimi và Tobi hoàn thành <strong>'+safe(world.vn)+'</strong>.</p><p class="hint">Mỗi thế giới hoàn thành lần đầu được thưởng 3 sao. Chơi lại để nghe và nhớ tự nhiên nhé!</p><div class="intro-actions"><button class="soft" data-action="replay">🔁 Chơi lại</button><button class="primary" data-action="exit">🏡 Chọn màn khác</button></div></section>'}
 function render(){app.innerHTML=phase==="home"?home():phase==="intro"?intro():phase==="play"?taskPage():finish()}
-var speechSerial=0,speechActive=null,speechTimer=null;
-function englishVoices(){if(!("speechSynthesis" in window))return [];try{return speechSynthesis.getVoices().filter(function(v){return /^en([-_]|$)/i.test(v.lang)}).sort(function(a,b){return Number(/female|jenny|aria|sonia|samantha|zira/i.test(b.name))-Number(/female|jenny|aria|sonia|samantha|zira/i.test(a.name))})}catch(e){return []}}
-function stopSpeech(){speechSerial++;if(speechTimer)clearTimeout(speechTimer);speechTimer=null;speechActive=null;if("speechSynthesis" in window)try{speechSynthesis.cancel()}catch(e){}}
+function stopSpeech(){window.BeEnglishVoice?.stop();}
 function speak(line){
- message("");
- if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){message("Thiết bị chưa hỗ trợ giọng đọc tiếng Anh. Giáo viên có thể đọc cho bé.");return}
- var voice=englishVoices()[0];
- if(!voice){message("⚠️ Chrome chưa có giọng tiếng Anh phù hợp. Hãy cài giọng English trên máy; không dùng giọng tiếng Việt để đọc câu tiếng Anh.");return}
- stopSpeech();var id=speechSerial;
- try{
- var u=new SpeechSynthesisUtterance(line);speechActive=u;u.voice=voice;u.lang=voice.lang;u.rate=.86;u.pitch=1;u.volume=1;
- u.onstart=function(){if(id!==speechSerial)return;if(speechTimer)clearTimeout(speechTimer);message("🔊 Đang đọc bằng "+voice.name)};
- u.onend=function(){if(id!==speechSerial)return;speechActive=null;message("")};
- u.onerror=function(e){if(id!==speechSerial)return;speechActive=null;message("⚠️ Giọng tiếng Anh phát lỗi ("+(e.error||"synthesis-failed")+"). Kiểm tra loa và giọng đọc English trong Chrome.")};
- message("⏳ Đang phát tiếng Anh…");
- speechSynthesis.speak(u);
- speechTimer=setTimeout(function(){if(id===speechSerial&&speechActive)message("⚠️ Chrome chưa bắt đầu đọc. Bấm nghe lại và kiểm tra giọng English của thiết bị.")},8000);
- }catch(e){message("Không mở được giọng tiếng Anh trên thiết bị này.")}
+ const engine=window.BeEnglishVoice;
+ if(!engine){message("⚠️ Chưa tải được bộ đọc tiếng Anh. Hãy tải lại trang.");return}
+ engine.speak(line,{onState:s=>message(s.state==="ended"?"":(s.state==="error"?"⚠️ ":"")+s.message)});
 }
-if("speechSynthesis" in window)speechSynthesis.addEventListener?.("voiceschanged",function(){if(!englishVoices().length)message("⚠️ Chưa có giọng đọc English trên thiết bị.")});
 function complete(){if(solved)return;solved=true;wrong="";feedback="🌟 Great job! Giỏi lắm!";clearRecord(false);render();speak("Great job!")}
 function answer(id){if(solved)return;var t=world.tasks[step];if(id===t.answer){complete();return}wrong=id;feedback="💛 Let's try again! Con thử lại nhé.";render();speak(t.line)}
 function next(){if(!solved)return;clearRecord();if(step<world.tasks.length-1){step++;solved=false;selected="";wrong="";feedback="";render();speak(world.tasks[step].line)}else{markCompleted();phase="finish";render();speak("Hooray! Great job!")}}
@@ -146,7 +132,7 @@ app.addEventListener("pointerdown",function(e){var el=e.target.closest('[data-ac
 app.addEventListener("pointermove",function(e){if(!dragging)return;var dx=e.clientX-dragging.startX,dy=e.clientY-dragging.startY;if(!dragging.ghost&&(dx*dx+dy*dy)>144){var g=document.createElement("div");g.className="drag-ghost";var t=world.tasks[step];var item=t.items.find(function(x){return x[0]===dragging.id});g.textContent=item?item[1]:"🎁";document.body.appendChild(g);dragging.ghost=g;}if(dragging.ghost){dragging.ghost.style.left=e.clientX+"px";dragging.ghost.style.top=e.clientY+"px";e.preventDefault()}});
 app.addEventListener("pointerup",function(e){if(!dragging)return;var d=dragging;dragging=null;if(d.ghost){d.ghost.remove();var target=document.elementFromPoint(e.clientX,e.clientY);if(target&&target.closest('[data-action="drop"]')){selected=d.id;answer(d.id)}else{selected=d.id;render();message("Con hãy đưa đồ vật cho bạn nhé.")}}});
 app.addEventListener("pointercancel",function(){if(dragging&&dragging.ghost)dragging.ghost.remove();dragging=null});
-window.addEventListener("pagehide",function(){clearRecord();if("speechSynthesis"in window)speechSynthesis.cancel()});
+window.addEventListener("pagehide",function(){clearRecord();stopSpeech()});
 render();
 })();
 </script>
