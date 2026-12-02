@@ -38,6 +38,7 @@ jobs:
           node --check public/kidclub-effects.js
           node --check public/sw.js
           node scripts/check-kidclub.cjs
+          node scripts/check-kidclub-english-speed.cjs
           node --check public/kidclub-vietnamese-data.js
           node --check public/kidclub-vietnamese.js
           node scripts/check-kidclub-vietnamese.cjs
