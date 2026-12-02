@@ -59,6 +59,14 @@ async function getModel(request,ctx){
 export default {
  async fetch(request,env,ctx){
   const pathname=new URL(request.url).pathname;
+  if(pathname==="/tiny-voca/health"){
+   return new Response(JSON.stringify({
+    service:"be-vui-hoc",
+    model:"tiny-voca-vi-v0.2.2",
+    delivery:"cloudflare-same-origin-proxy",
+    modelPath:MODEL_PATH
+   }),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+  }
   if(pathname===MODEL_PATH)return getModel(request,ctx);
   // All existing lessons, games, PWA files and child progress remain static.
   return env.ASSETS.fetch(request);
