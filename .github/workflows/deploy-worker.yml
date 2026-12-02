@@ -49,6 +49,7 @@ jobs:
           node scripts/check-kidclub-vietnamese.cjs
           node scripts/check-vietnamese-voices.cjs
           node scripts/check-worker-config.cjs
+          node scripts/check-tts-model-route.cjs
       - name: Deploy static assets to existing Worker
         uses: cloudflare/wrangler-action@v3
         with:
