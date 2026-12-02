@@ -42,6 +42,7 @@ jobs:
           node --check public/kidclub-vietnamese-data.js
           node --check public/kidclub-vietnamese.js
           node scripts/check-kidclub-vietnamese.cjs
+          node scripts/check-vietnamese-voices.cjs
           node scripts/check-worker-config.cjs
       - name: Deploy static assets to existing Worker
         uses: cloudflare/wrangler-action@v3
